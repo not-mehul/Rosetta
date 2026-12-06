@@ -6,7 +6,7 @@
   import { t } from '../../i18n/index.svelte';
   import { relativeDay } from '../../lib/format';
   import { shareQuote } from '../../lib/quote';
-  import { hold } from '../../lib/hold';
+  import { hold, matchesQuery, searchKeys } from 'dusk-dawn';
   import { bookmarkActions, bookmarkName, highlightActions, type MarkChange } from '../../lib/markActions';
   import { db, type HighlightColour, type Mark } from '../../state/db';
   import { library } from '../../state/library.svelte';
@@ -30,10 +30,9 @@
   });
 
   const shown = $derived.by(() => {
-    const q = query.trim().toLowerCase();
     return marks.filter((m) => {
       if (show === 'bookmark' ? m.kind !== 'bookmark' : show && (m.kind !== 'highlight' || m.colour !== show)) return false;
-      return !q || `${m.text} ${m.note} ${m.where} ${library.get(m.docId)?.title ?? ''}`.toLowerCase().includes(q);
+      return matchesQuery(query, m.text, m.note, m.where, library.get(m.docId)?.title);
     });
   });
 
@@ -75,7 +74,7 @@
       <label class="filter-field">
         <span class="visually-hidden">{t('notes.search')}</span>
         <Icon name="search" />
-        <input class="input" type="search" id="notesSearch" placeholder={t('notes.search')} enterkeyhint="search" autocomplete="off" bind:value={query} />
+        <input class="input" type="search" id="notesSearch" placeholder={t('notes.search')} enterkeyhint="search" autocomplete="off" bind:value={query} use:searchKeys />
       </label>
       <div class="chip-row notes-chips" role="radiogroup" aria-label={t('notes.show')}>
         <button type="button" class="chip" role="radio" id="notesAll" aria-checked={show === ''} onclick={() => (show = '')}>{t('notes.all')}</button>

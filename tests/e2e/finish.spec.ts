@@ -104,7 +104,8 @@ test('Stats invites before it counts; storage is drawn as bars', async ({ page }
 
 test('Edit details shows the cover it will keep', async ({ page }) => {
   await add(page, ['lantern.epub', 'tide.txt']);
-  await page.getByRole('button', { name: 'Details for The Lantern Keeper' }).click();
+  await page.getByRole('button', { name: 'More for The Lantern Keeper' }).click();
+  await page.click('[data-action="details"]');
   await page.click('#editDetails');
   const cover = page.locator('.edit-cover .cover-art');
   await expect(cover).toBeVisible();
@@ -118,7 +119,7 @@ test('icons may move past their box; a new book pops on; sections slide', async 
   expect(await page.locator('svg[data-icon]').first().evaluate((el) => getComputedStyle(el).overflow)).toBe('visible');
 
   await add(page, ['lantern.epub', 'tide.txt']);
-  await expect(page.locator('.doc-card.is-new')).toHaveCount(2);
+  await expect(page.locator('.doc-card.dd-arrived')).toHaveCount(2);
 
   // Sections slide along the tabs' axis; the add button is not carried with them.
   await page.click('#tab-notes');

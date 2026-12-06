@@ -1,5 +1,6 @@
 <script lang="ts">
-  // Settings (style.md §8.17), in tabs:
+  // Settings (style.md §8.17): a screen of its own with the compact back
+  // header, not a sheet, so Storage can open over it. In tabs:
   //   General  theme, language, haptics, goals, the reading reminder, the library
   //   Reading  the defaults every book starts with: text, page, light, and the
   //            niche ones under Advanced
@@ -7,34 +8,35 @@
   //   Data     back up and restore, sync with automatic backups, clear everything
   //   About    version, privacy and licences
   import { onMount } from 'svelte';
-  import { IconTabs, Select, Switch, TimeField, WavyProgress } from 'dusk-dawn';
+  import { fitSegments, IconTabs, RestorePreview, Select, Switch, TimeField, WavyProgress, type RestoreRow } from 'dusk-dawn';
   import type { Snippet } from 'svelte';
-  import { EGGS, eggsFound } from '../../lib/delight';
-  import { LOCALE_NAMES, LOCALES, locale, t, type MessageKey } from '../../i18n/index.svelte';
-  import { relativeTime } from '../../lib/format';
-  import { canPickFolder, fileBytes, pickFiles } from '../../lib/pick';
-  import { volumeKeysAvailable } from '../../platform/device';
-  import { folderStatus } from '../../platform/folders';
-  import { isNative } from '../../platform/native';
-  import { saveFile } from '../../platform/output';
-  import { applyTheme } from '../../platform/theme';
-  import { reveal } from '../../lib/reveal';
-  import { remindersAvailable } from '../../platform/reminders';
-  import { addFolder } from '../../state/intake';
-  import { library } from '../../state/library.svelte';
-  import { refreshReminders, setReminder } from '../../state/reminders';
-  import { AUTO_SCROLL } from '../../state/autoscroll.svelte';
-  import { DAILY_GOALS, FLOW_SPEED, YEARLY_GOALS, type BackupFrequency, type Settings } from '../../state/settings';
-  import { settings } from '../../state/settings.svelte';
-  import { autoBackup, backupPlace, canPickSyncFolder, currentBackup, makeArchive, restoreArchive, restoreBackup, startSync, stopSync, syncNow, type MergeResult } from '../../state/sync';
-  import { ui, type SettingsTab } from '../../state/ui.svelte';
-  import LightControls from '../controls/LightControls.svelte';
-  import ListenControls from '../controls/ListenControls.svelte';
-  import PageControls from '../controls/PageControls.svelte';
-  import SliderField from '../controls/SliderField.svelte';
-  import TextControls from '../controls/TextControls.svelte';
-  import Icon from '../ui/Icon.svelte';
-  import Sheet from '../ui/Sheet.svelte';
+  import { EGGS, eggsFound } from '../lib/delight';
+  import { LOCALE_NAMES, LOCALES, locale, t, type MessageKey } from '../i18n/index.svelte';
+  import { relativeTime } from '../lib/format';
+  import { canPickFolder, fileBytes, pickFiles } from '../lib/pick';
+  import { volumeKeysAvailable } from '../platform/device';
+  import { folderStatus } from '../platform/folders';
+  import { isNative } from '../platform/native';
+  import { saveFile } from '../platform/output';
+  import { applyTheme } from '../platform/theme';
+  import { reveal } from 'dusk-dawn';
+  import { db } from '../state/db';
+  import { remindersAvailable } from '../platform/reminders';
+  import { addFolder } from '../state/intake';
+  import { library } from '../state/library.svelte';
+  import { refreshReminders, setReminder } from '../state/reminders';
+  import { AUTO_SCROLL } from '../state/autoscroll.svelte';
+  import { DAILY_GOALS, FLOW_SPEED, YEARLY_GOALS, type BackupFrequency, type Settings } from '../state/settings';
+  import { settings } from '../state/settings.svelte';
+  import { autoBackup, backupPlace, canPickSyncFolder, currentBackup, makeArchive, applyRestore, readRestore, startSync, stopSync, syncNow, type MergeResult, type ReadRestore } from '../state/sync';
+  import { ui, type SettingsTab } from '../state/ui.svelte';
+  import LightControls from './controls/LightControls.svelte';
+  import ListenControls from './controls/ListenControls.svelte';
+  import PageControls from './controls/PageControls.svelte';
+  import SliderField from './controls/SliderField.svelte';
+  import TextControls from './controls/TextControls.svelte';
+  import Icon from './ui/Icon.svelte';
+  import Modal from './ui/Modal.svelte';
 
   let { onclose }: { onclose: () => void } = $props();
   const v = $derived(settings.value);
@@ -115,16 +117,42 @@
     ui.notify(t('data.restored', { marks: result.putMarks.length, docs: result.docs.length, added }) + (missing ? ` ${t('data.missing', { count: missing })}` : ''), 'success');
   }
 
+  /** A backup read and shown before anything changes (style.md §8.27). */
+  let restoring = $state<{ read: ReadRestore; rows: RestoreRow[]; made: string } | null>(null);
+
   async function restore() {
     const [file] = await pickFiles('.json,.zip,application/json,application/zip', false);
     if (!file) return;
     busy = true;
     try {
-      const bytes = await fileBytes(file);
-      if (bytes[0] === 0x50 && bytes[1] === 0x4b) {
-        const { added, result } = await restoreArchive(bytes);
-        report(result, added);
-      } else report(await restoreBackup(new TextDecoder().decode(bytes)));
+      const read = readRestore(await fileBytes(file));
+      const marksHere = await db.marks.count();
+      const marksThere = read.backup.docs.reduce((sum, d) => sum + (d.marks?.length ?? 0), 0);
+      const n = (x: number) => x.toLocaleString(locale());
+      restoring = {
+        read,
+        made: t('restore.made', { date: new Date(read.backup.exportedAt).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' }) }),
+        rows: [
+          { label: t('restore.docs'), here: n(library.items.length), backup: n(read.backup.docs.length) },
+          { label: t('restore.marks'), here: n(marksHere), backup: n(marksThere) },
+          { label: t('restore.collections'), here: n(library.collections.length), backup: n(read.backup.collections?.length ?? 0) },
+        ],
+      };
+    } catch (err) {
+      ui.notify(err instanceof Error ? err.message : String(err), 'error');
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function confirmRestore() {
+    const read = restoring?.read;
+    restoring = null;
+    if (!read) return;
+    busy = true;
+    try {
+      const { added, result } = await applyRestore(read);
+      report(result, added);
     } catch (err) {
       ui.notify(err instanceof Error ? err.message : String(err), 'error');
     } finally {
@@ -168,10 +196,10 @@
   }
 
   const FREQUENCIES: { id: BackupFrequency; label: MessageKey }[] = [
-    { id: 'off', label: 'data.freqOff' },
     { id: 'daily', label: 'data.freqDaily' },
     { id: 'weekly', label: 'data.freqWeekly' },
     { id: 'monthly', label: 'data.freqMonthly' },
+    { id: 'off', label: 'data.freqOff' },
   ];
   async function frequency(id: BackupFrequency) {
     await settings.update({ autoBackup: id });
@@ -181,7 +209,7 @@
   async function clearAll() {
     const ok = await ui.confirm({ title: t('data.clearAllTitle'), message: t('data.clearAllMessage'), action: t('data.clearAllAction'), danger: true });
     if (!ok) return;
-    const { clearEverything } = await import('../../state/reset');
+    const { clearEverything } = await import('../state/reset');
     await clearEverything();
   }
 </script>
@@ -192,26 +220,37 @@
 {#snippet dataIcon()}<Icon name="database" />{/snippet}
 {#snippet aboutIcon()}<Icon name="info" />{/snippet}
 
-<Sheet title={t('settings.title')} {onclose} tall>
-  <div class="sheet-tabs sheet-icon-tabs">
+<svelte:window
+  onkeydown={(e) => {
+    // Escape does what Android's Back does, as it did when Settings was a sheet.
+    if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('dialog[open]')) onclose();
+  }}
+/>
+
+<div class="container settings-screen dd-screen" id="settingsScreen">
+  <header class="screen-header">
+    <button type="button" class="btn-icon screen-header-back" id="settingsBack" aria-label={t('action.back')} onclick={onclose}><Icon name="chevron-left" /></button>
+    <h1 class="screen-header-title">{t('settings.title')}</h1>
+  </header>
+  <div class="settings-tabs sheet-icon-tabs">
     <IconTabs {tabs} value={ui.settingsTab} label={t('settings.title')} onselect={choose} />
   </div>
 
   {#key ui.settingsTab}
   <div class="settings-body axis-stage axis-small" style:--from={from} id="settingsBody" role="tabpanel" aria-labelledby="settings-{ui.settingsTab}">
     {#if ui.settingsTab === 'general'}
-      <section class="settings-group">
-        <h3 class="t-section-label">{t('settings.appearance')}</h3>
-        <div class="field">
-          <span class="t-field-label" id="themeLabel">{t('type.theme')}</span>
+      <h3 class="t-section-label">{t('settings.appearance')}</h3>
+      <section class="panel settings-group">
+        <div class="settings-row">
+          <span class="settings-row-text"><span class="settings-row-title" id="themeLabel">{t('type.theme')}</span></span>
           <div class="segmented" role="radiogroup" aria-labelledby="themeLabel">
             {#each [['system', t('type.system')], ['dark', t('type.dusk')], ['light', t('type.dawn')]] as const as [id, label] (id)}
               <button type="button" role="radio" data-theme-option={id} aria-checked={v.theme === id} onclick={(e) => void themeTo(id, e.currentTarget)}>{label}</button>
             {/each}
           </div>
         </div>
-        <label class="field">
-          <span class="t-field-label">{t('type.language')}</span>
+        <label class="settings-row">
+          <span class="settings-row-text"><span class="settings-row-title">{t('type.language')}</span></span>
           <Select
             id="language"
             value={v.locale}
@@ -226,11 +265,11 @@
         {/if}
       </section>
 
-      <section class="settings-group">
-        <h3 class="t-section-label">{t('settings.goals')}</h3>
+      <h3 class="t-section-label">{t('settings.goals')}</h3>
+      <section class="panel settings-group">
         <div class="field">
           <span class="t-field-label" id="goalLabel">{t('stats.goal')}</span>
-          <div class="segmented" role="radiogroup" aria-labelledby="goalLabel">
+          <div class="segmented full" role="radiogroup" aria-labelledby="goalLabel" use:fitSegments>
             {#each DAILY_GOALS as minutes (minutes)}
               <button type="button" role="radio" aria-checked={v.dailyGoal === minutes} data-goal={minutes} onclick={() => void goal({ dailyGoal: minutes })}>
                 {minutes ? t('time.minutes', { count: minutes }) : t('stats.goalOff')}
@@ -241,7 +280,7 @@
         </div>
         <div class="field">
           <span class="t-field-label" id="yearGoalLabel">{t('stats.yearGoal', { year })}</span>
-          <div class="segmented" role="radiogroup" aria-labelledby="yearGoalLabel">
+          <div class="segmented full" role="radiogroup" aria-labelledby="yearGoalLabel" use:fitSegments>
             {#each YEARLY_GOALS as books (books)}
               <button type="button" role="radio" aria-checked={v.yearlyGoal === books} data-year-goal={books} onclick={() => set({ yearlyGoal: books })}>{books || t('stats.goalOff')}</button>
             {/each}
@@ -249,8 +288,8 @@
         </div>
       </section>
 
-      <section class="settings-group">
-        <h3 class="t-section-label">{t('settings.reminder')}</h3>
+      <h3 class="t-section-label">{t('settings.reminder')}</h3>
+      <section class="panel settings-group">
         {#if remindersAvailable}
           <div class="settings-list">
             <Switch checked={v.reminder} label={t('settings.reminderLabel')} hint={t('settings.reminderHint')} onchange={(on) => void toggleReminder(on)} />
@@ -272,8 +311,8 @@
         {/if}
       </section>
 
-      <section class="settings-group">
-        <h3 class="t-section-label">{t('settings.library')}</h3>
+      <h3 class="t-section-label">{t('settings.library')}</h3>
+      <section class="panel settings-group">
         <div class="btn-grid">
           <button type="button" class="btn btn-secondary" id="openStorage" onclick={() => ui.open('storage')}>{t('storage.title')}</button>
           {#if isNative || canPickFolder}<button type="button" class="btn btn-secondary" id="addFolder" onclick={() => void addFolder()}>{t('library.addFolder')}</button>{/if}
@@ -281,16 +320,16 @@
       </section>
     {:else if ui.settingsTab === 'reading'}
       <p class="t-hint reading-hint">{t('settings.readingHint')}</p>
-      <section class="settings-group">
-        <h3 class="t-section-label">{t('panel.text')}</h3>
+      <h3 class="t-section-label">{t('panel.text')}</h3>
+      <section class="panel settings-group">
         <TextControls {v} {set} bookStyles />
       </section>
-      <section class="settings-group">
-        <h3 class="t-section-label">{t('panel.page')}</h3>
+      <h3 class="t-section-label">{t('panel.page')}</h3>
+      <section class="panel settings-group">
         <PageControls {v} {set} />
         <div class="field">
           <span class="t-field-label" id="turnLabel">{t('type.pageTurn')}</span>
-          <div class="segmented" role="radiogroup" aria-labelledby="turnLabel">
+          <div class="segmented full" role="radiogroup" aria-labelledby="turnLabel" use:fitSegments>
             {#each [['curl', t('type.curl')], ['slide', t('type.slide')], ['none', t('type.none')]] as const as [id, label] (id)}
               <button type="button" role="radio" id="turn-{id}" aria-checked={v.pageTurn === id} onclick={() => set({ pageTurn: id })}>{label}</button>
             {/each}
@@ -305,12 +344,12 @@
           </div>
         {/if}
       </section>
-      <section class="settings-group">
-        <h3 class="t-section-label">{t('panel.light')}</h3>
+      <h3 class="t-section-label">{t('panel.light')}</h3>
+      <section class="panel settings-group">
         <LightControls {v} {set} />
       </section>
-      <section class="settings-group">
-        <h3 class="t-section-label">{t('settings.advanced')}</h3>
+      <h3 class="t-section-label">{t('settings.advanced')}</h3>
+      <section class="panel settings-group">
         <div class="settings-list">
           <Switch checked={v.ruler} label={t('type.ruler')} hint={t('type.rulerHint')} onchange={(on) => set({ ruler: on })} />
           <Switch checked={v.anchors} label={t('type.anchors')} hint={t('type.anchorsHint')} onchange={(on) => set({ anchors: on })} />
@@ -318,7 +357,7 @@
         </div>
         <div class="field">
           <span class="t-field-label" id="columnLabel">{t('type.column')}</span>
-          <div class="segmented" role="radiogroup" aria-labelledby="columnLabel">
+          <div class="segmented full" role="radiogroup" aria-labelledby="columnLabel" use:fitSegments>
             {#each [['narrow', t('type.narrow')], ['medium', t('type.medium')], ['wide', t('type.wide')]] as const as [id, label] (id)}
               <button type="button" role="radio" data-measure={id} aria-checked={v.measure === id} onclick={() => set({ measure: id })}>{label}</button>
             {/each}
@@ -327,13 +366,13 @@
         </div>
       </section>
     {:else if ui.settingsTab === 'listen'}
-      <section class="settings-group">
+      <section class="panel settings-group">
         <ListenControls {v} {set} />
         <p class="t-hint">{t('settings.listenHint')}</p>
       </section>
     {:else if ui.settingsTab === 'data'}
-      <section class="settings-group">
-        <h3 class="t-section-label">{t('data.backupTitle')}</h3>
+      <h3 class="t-section-label">{t('data.backupTitle')}</h3>
+      <section class="panel settings-group">
         <div class="settings-list">
           <Switch checked={withBooks} label={t('data.withBooks')} hint={t('data.withBooksHint')} onchange={(on) => (withBooks = on)} />
         </div>
@@ -344,8 +383,8 @@
         {#if busy}<WavyProgress label={t('data.working')} />{/if}
       </section>
 
-      <section class="settings-group">
-        <h3 class="t-section-label">{t('sync.title')}</h3>
+      <h3 class="t-section-label">{t('sync.title')}</h3>
+      <section class="panel settings-group">
         {#if isNative || canPickSyncFolder}
           <p class="t-hint">{t('sync.hint')}</p>
           {#if syncing}
@@ -363,7 +402,7 @@
 
           <div class="field">
             <span class="t-field-label" id="autoBackupLabel">{t('data.autoLabel')}</span>
-            <div class="segmented" role="radiogroup" aria-labelledby="autoBackupLabel">
+            <div class="segmented full" role="radiogroup" aria-labelledby="autoBackupLabel" use:fitSegments>
               {#each FREQUENCIES as f (f.id)}
                 <button type="button" role="radio" data-frequency={f.id} aria-checked={v.autoBackup === f.id} onclick={() => void frequency(f.id)}>{t(f.label)}</button>
               {/each}
@@ -380,13 +419,13 @@
         {/if}
       </section>
 
-      <section class="settings-group">
-        <h3 class="t-section-label">{t('data.startOver')}</h3>
+      <h3 class="t-section-label">{t('data.startOver')}</h3>
+      <section class="panel settings-group">
         <p class="t-hint">{t('data.clearAllHint')}</p>
         <button type="button" class="btn btn-danger clear-all" id="clearAll" onclick={() => void clearAll()}>{t('data.clearAll')}</button>
       </section>
     {:else}
-      <section class="settings-group">
+      <section class="panel settings-group">
         <p class="t-body-small" id="appVersion">{t('about.version', { version: __APP_VERSION__ })}</p>
         <p class="t-body-small dim" id="eggCount">{t('about.eggs', { found: eggsFound(), total: EGGS.length })}</p>
         <p class="t-hint"><em>{t('about.privateTerm')}</em> {t('about.private')}</p>
@@ -394,27 +433,55 @@
     {/if}
   </div>
   {/key}
-</Sheet>
+</div>
+
+{#if restoring}
+  <Modal title={t('restore.title')} closeLabel={t('action.close')} onclose={() => (restoring = null)}>
+    <RestorePreview
+      made={restoring.made}
+      rows={restoring.rows}
+      replace={false}
+      busy={busy}
+      labels={{ what: t('restore.what'), here: t('restore.here'), backup: t('restore.backup'), mode: '', merge: t('restore.merge'), replace: '', mergeHint: t('restore.mergeHint'), replaceHint: '', cancel: t('action.cancel') }}
+      onconfirm={() => void confirmRestore()}
+      oncancel={() => (restoring = null)}
+    />
+  </Modal>
+{/if}
 
 <style>
-  .sheet-tabs {
+  /* The tabs stay under the header as the screen scrolls. */
+  .settings-tabs {
     position: sticky;
-    top: 0;
+    top: var(--inset-top);
     z-index: 1;
-    margin: 0 calc(-1 * var(--space-5));
-    padding: 0 var(--space-5);
-    background: var(--sheet-bg);
+    margin-bottom: var(--space-4);
+    background: var(--bg-grad-top);
   }
   .settings-body {
     display: flex;
     flex-direction: column;
   }
-  .settings-body > .settings-group:first-child,
-  .reading-hint + .settings-group {
-    padding-top: var(--space-3);
+  /* The package's groups (style.md §8.17): a label, then a panel. */
+  .settings-body > .t-section-label {
+    display: block;
+    margin: var(--space-5) 0 0;
+  }
+  .settings-body > .t-section-label:first-child {
+    margin-top: 0;
+  }
+  .settings-body > .panel {
+    gap: var(--space-4);
+    margin: var(--space-3) 0 0;
+  }
+  .settings-body > .panel:first-child {
+    margin-top: 0;
+  }
+  .settings-row > .segmented {
+    max-width: 100%;
   }
   .reading-hint {
-    padding-top: var(--space-4);
+    margin: 0 0 var(--space-4);
   }
   /* Groups of actions: two equal columns, so the buttons line up instead of
      wrapping to ragged rows. A lone last button takes the whole row. */

@@ -25,11 +25,10 @@ import { ui } from './state/ui.svelte';
 import { followForWidget } from './state/widget.svelte';
 import './styles/app.css';
 import './styles/motion.css';
-import { startIconMotion } from './lib/iconMotion';
 import { startFitting } from './lib/fit';
-import { startFeel } from './lib/feel';
 import { cheer } from './lib/delight';
-import { successTick } from './platform/device';
+import { setFeel, startFeel, startIconMotion } from 'dusk-dawn';
+import { selectTick, successTick, tick } from './platform/device';
 
 async function start(): Promise<void> {
   await Promise.all([settings.load(), library.load(), stats.load()]).catch((err) => console.error('Loading saved data failed:', err));
@@ -52,9 +51,11 @@ async function start(): Promise<void> {
   void syncNow()
     .catch((err) => console.warn('Sync failed:', err))
     .then(() => autoBackup());
-  // Icons answer a tap with their own small motion (src/styles/motion.css).
+  // Icons answer a tap with their own small motion (dusk-dawn, style.md §11.5).
   startIconMotion();
-  // A light tick as tabs, switches and choices change (src/lib/feel.ts).
+  // Haptics through Capacitor, while the setting allows them; a light tick as
+  // tabs, switches and choices change (dusk-dawn, style.md §11.4).
+  setFeel({ driver: { select: selectTick, tick, success: successTick }, enabled: () => settings.value.haptics });
   startFeel();
   // Tabs and segmented controls that adjust to large text (src/lib/fit.ts).
   startFitting();
@@ -76,13 +77,11 @@ async function start(): Promise<void> {
   // place it shows (the page's footer) and a tick to feel.
   stats.onGoal = (minutes) => {
     if (!ui.toast?.action) ui.notify(t('stats.goalMet', { count: minutes }), 'success');
-    if (settings.value.haptics) successTick();
     cheer(document.querySelector('.reader-foot, #goalToday'), { count: 28, spread: 0.45 });
   };
   // A week, a month, a hundred days, a year of reading in a row.
   stats.onStreak = (days) => {
     ui.notify(t('stats.streakMet', { count: days }), 'celebrate');
-    if (settings.value.haptics) successTick();
     cheer(null, { count: days >= 100 ? 90 : 50 });
   };
 

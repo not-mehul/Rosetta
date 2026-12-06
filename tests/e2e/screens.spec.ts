@@ -26,7 +26,7 @@ async function bars(page: Page) {
   await expect(page.locator('#openType')).toBeVisible();
 }
 async function close(page: Page) {
-  for (let i = 0; i < 3 && (await page.locator('dialog[open]').count()); i++) {
+  for (let i = 0; i < 3 && (await page.locator('dialog[open], #settingsScreen').count()); i++) {
     await page.keyboard.press('Escape');
     await page.waitForTimeout(250);
   }
@@ -65,6 +65,7 @@ for (const scheme of ['dark', 'light'] as const) {
     await close(page);
 
     await page.locator('.doc-more').first().click();
+    await page.click('[data-action="details"]');
     await shot(page, n('05-details'), true);
     await close(page);
 

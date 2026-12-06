@@ -31,7 +31,8 @@ function stored(page: Page, title: string) {
 test('restoring the archive brings back the finished shelf and tags', async ({ page, browser }) => {
   await page.goto('/');
   await add(page, ['garden.md', 'tide.txt']);
-  await page.getByRole('button', { name: 'Details for Garden Diary' }).click();
+  await page.getByRole('button', { name: 'More for Garden Diary' }).click();
+  await page.click('[data-action="details"]');
   await page.click('#toggleFinished');
   await page.getByRole('button', { name: 'Close' }).click();
   // Settings → Data: one way to back up, with the books' files or without.
@@ -49,6 +50,11 @@ test('restoring the archive brings back the finished shelf and tags', async ({ p
   await fresh.click('#settings-data');
   const [chooser] = await Promise.all([fresh.waitForEvent('filechooser'), fresh.click('#restore')]);
   await chooser.setFiles(path);
+  // Shown beside what this phone has before anything changes; only Merge, as the files can't come back.
+  const preview = fresh.locator('dialog[open]', { hasText: 'Restore this backup?' });
+  await expect(preview.getByRole('row', { name: /^Documents/ })).toHaveText(/Documents\s*0\s*2/);
+  await expect(preview.getByRole('radio')).toHaveCount(0);
+  await preview.getByRole('button', { name: 'Merge' }).click();
   await expect(fresh.locator('#toast')).toContainText('on 2 documents; added 2 files');
   await fresh.keyboard.press('Escape');
   await expect(fresh.locator('.doc-card')).toHaveCount(2);

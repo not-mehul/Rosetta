@@ -1,7 +1,7 @@
 <script lang="ts">
   // Typeface, size, line spacing, justified lines and the book's original
   // style: in a book under Aa → Text, and as the defaults in Settings.
-  import { Switch } from 'dusk-dawn';
+  import { fitSegments, Switch } from 'dusk-dawn';
   import { t } from '../../i18n/index.svelte';
   import { FONT_SIZES, type Settings } from '../../state/settings';
   import Icon from '../ui/Icon.svelte';
@@ -18,7 +18,7 @@
 
 <div class="field">
   <span class="t-field-label" id="faceLabel">{t('type.typeface')}</span>
-  <div class="segmented" role="radiogroup" aria-labelledby="faceLabel">
+  <div class="segmented full" role="radiogroup" aria-labelledby="faceLabel" use:fitSegments>
     <button type="button" role="radio" class="face-serif" id="faceSerif" aria-checked={v.typeface === 'serif'} onclick={() => set({ typeface: 'serif' })}>{t('type.serif')}</button>
     <button type="button" role="radio" class="face-sans" id="faceSans" aria-checked={v.typeface === 'sans'} onclick={() => set({ typeface: 'sans' })}>{t('type.sans')}</button>
   </div>
@@ -36,7 +36,7 @@
 
 <div class="field">
   <span class="t-field-label" id="spacingLabel">{t('type.spacing')}</span>
-  <div class="segmented" role="radiogroup" aria-labelledby="spacingLabel">
+  <div class="segmented full" role="radiogroup" aria-labelledby="spacingLabel" use:fitSegments>
     {#each [['compact', t('type.compact')], ['normal', t('type.normal')], ['loose', t('type.loose')]] as const as [id, label] (id)}
       <button type="button" role="radio" data-spacing={id} aria-checked={v.spacing === id} onclick={() => set({ spacing: id })}>{label}</button>
     {/each}

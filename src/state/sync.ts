@@ -162,17 +162,67 @@ export async function applyMerge(result: MergeResult): Promise<void> {
 }
 
 export async function restoreBackup(text: string): Promise<MergeResult> {
-  const remote = parseBackup(text);
-  const local: Local = {
-    docs: library.items,
-    marks: await db.marks.toArray(),
-    collections: library.collections,
-    deleted: await db.tombstones.toArray(),
-  };
-  const result = merge(local, remote);
+  return (await applyRestore({ backup: parseBackup(text) })).result;
+}
+
+/** A backup or an archive, read but not yet applied: the restore preview shows it first (style.md §8.27). */
+export interface ReadRestore {
+  backup: Backup;
+  /** An archive's files, by path. */
+  files?: Record<string, Uint8Array>;
+}
+
+/** Reads a .json backup or a .zip archive without changing anything. */
+export function readRestore(bytes: Uint8Array): ReadRestore {
+  if (bytes[0] === 0x50 && bytes[1] === 0x4b) {
+    let files: Record<string, Uint8Array>;
+    try {
+      files = unzipSync(bytes);
+    } catch {
+      throw new Error(t('error.notArchive'));
+    }
+    const json = files['rosetta-backup.json'];
+    if (!json) throw new Error(t('error.notArchive'));
+    return { backup: parseBackup(strFromU8(json)), files };
+  }
+  return { backup: parseBackup(new TextDecoder().decode(bytes)) };
+}
+
+/** Adds an archive's files to the library (if it is one), then merges its places and marks. */
+export async function applyRestore({ backup, files }: ReadRestore): Promise<{ added: number; result: MergeResult }> {
+  let added = 0;
+  for (const [path, data] of Object.entries(files ?? {})) {
+    if (!path.startsWith('files/') || path.endsWith('/')) continue;
+    const name = path.slice('files/'.length).replace(/^[0-9a-f]{12}-/, '');
+    const meta = backup.docs.find((d) => path.includes(d.id.slice(0, 12)));
+    const cover = meta && files ? files[`covers/${meta.id}.jpg`] : undefined;
+    const result = await library.add(
+      data,
+      name,
+      meta
+        ? {
+            title: meta.title,
+            author: meta.author,
+            ...(cover ? { cover } : {}),
+            // Older than anything in the backup, so the merge below restores its place, progress and details.
+            updatedAt: 0,
+          }
+        : {},
+    );
+    if ('doc' in result && result.added) added++;
+  }
+  const result = merge(
+    {
+      docs: library.items,
+      marks: await db.marks.toArray(),
+      collections: library.collections,
+      deleted: await db.tombstones.toArray(),
+    },
+    backup,
+  );
   await applyMerge(result);
-  await restoreSettings(remote);
-  return result;
+  await restoreSettings(backup);
+  return { added, result };
 }
 
 /** A backup's settings, over the ones in use: restoring is asking for them back. */
@@ -262,48 +312,7 @@ export async function makeArchive(): Promise<Uint8Array> {
 
 /** Adds an archive's files to the library, then merges its places and marks. */
 export async function restoreArchive(bytes: Uint8Array): Promise<{ added: number; result: MergeResult }> {
-  let files: Record<string, Uint8Array>;
-  try {
-    files = unzipSync(bytes);
-  } catch {
-    throw new Error(t('error.notArchive'));
-  }
-  const json = files['rosetta-backup.json'];
-  if (!json) throw new Error(t('error.notArchive'));
-  const backup = parseBackup(strFromU8(json));
-  let added = 0;
-  for (const [path, data] of Object.entries(files)) {
-    if (!path.startsWith('files/') || path.endsWith('/')) continue;
-    const name = path.slice('files/'.length).replace(/^[0-9a-f]{12}-/, '');
-    const meta = backup.docs.find((d) => path.includes(d.id.slice(0, 12)));
-    const cover = meta ? files[`covers/${meta.id}.jpg`] : undefined;
-    const result = await library.add(
-      data,
-      name,
-      meta
-        ? {
-            title: meta.title,
-            author: meta.author,
-            ...(cover ? { cover } : {}),
-            // Older than anything in the backup, so the merge below restores its place, progress and details.
-            updatedAt: 0,
-          }
-        : {},
-    );
-    if ('doc' in result && result.added) added++;
-  }
-  const result = merge(
-    {
-      docs: library.items,
-      marks: await db.marks.toArray(),
-      collections: library.collections,
-      deleted: await db.tombstones.toArray(),
-    },
-    backup,
-  );
-  await applyMerge(result);
-  await restoreSettings(backup);
-  return { added, result };
+  return applyRestore(readRestore(bytes));
 }
 
 // ─── Sync ────────────────────────────────────────────────────

@@ -47,7 +47,7 @@ test('a highlight opens with its actions as icons that fit, and Remove removes i
   await page.click('#removeMark');
   await expect(page.locator('dialog[open]')).toHaveCount(0);
   await expect(page.locator('mark.hl-sage')).toHaveCount(0);
-  await expect(page.locator('#toast')).toContainText('Highlight removed');
+  await expect(page.locator('#toast')).toContainText('Deleted the highlight');
   // Undo puts it back.
   await page.locator('.toast-action').click();
   await expect(page.locator('mark.hl-sage')).toHaveCount(1);
@@ -76,6 +76,8 @@ test('in Flow, holding a sentence highlights it; holding it again opens it', asy
   await expect(page.locator('#noteText')).toBeVisible();
   await expect(page.locator('.mark-quote')).toContainText('The keeper kept a log');
   await page.click('#saveNote');
+  // Saved and closed before the next hold (the note shows while it is still being stored).
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
   await expect(page.locator('.flow-sentence .flow-marked').first()).toBeVisible();
   await expect(page.locator('.flow-count')).toHaveText(/^2 of /);
   // It is a highlight like any other: in Contents too.
@@ -83,6 +85,8 @@ test('in Flow, holding a sentence highlights it; holding it again opens it', asy
   await expect(page.locator('#noteText')).toBeVisible();
   await page.fill('#noteText', 'Every ship.');
   await page.click('#saveNote');
+  // Saved and closed before the next hold (the note shows while it is still being stored).
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
   await expect(page.locator('.flow-sentence .has-note').first()).toBeVisible();
   // Holding didn't turn the sentence.
   await expect(page.locator('.flow-count')).toHaveText(/^2 of /);

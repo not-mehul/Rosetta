@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { docMenu } from '../lib/docMenu';
   import { untrack } from 'svelte';
   // A document in the cover grid (style.md §7.2, a card with a picture): the
   // cover (its own, or one drawn for it), a thin meter while it's being read,
@@ -8,17 +9,19 @@
   import type { StoredDoc } from '../state/db';
   import { docStatus } from '../state/library.svelte';
   import { reader } from '../state/reader.svelte';
-  import { hold } from '../lib/hold';
+  import { hold, showNew } from 'dusk-dawn';
   import { selection } from '../state/selection.svelte';
-  import { ui } from '../state/ui.svelte';
   import Cover from './ui/Cover.svelte';
   import Icon from './ui/Icon.svelte';
   import StatusMark from './ui/StatusMark.svelte';
 
   let { doc }: { doc: StoredDoc } = $props();
   const status = $derived(docStatus(doc));
-  /** Added a moment ago: it pops onto the shelf (motion.css, shelf-pop). */
+  /** Added a moment ago: scrolled into view with its frame lit (style.md §11.2). */
   const isNew = untrack(() => Date.now() - doc.addedAt < 4000);
+  const arrive = (el: HTMLElement) => {
+    if (isNew) requestAnimationFrame(() => showNew(el));
+  };
 
   const chosen = $derived(selection.has(doc.id));
 
@@ -28,13 +31,11 @@
     else void reader.open(doc.id);
   }
 
-  function details() {
-    ui.detailsId = doc.id;
-    ui.open('details');
-  }
+  /** Its "More" menu (style.md §8.24): read on, finish, start over, details. */
+  const more = () => void docMenu(doc);
 </script>
 
-<div class="doc-card doc-tile dd-lift" class:is-new={isNew} class:is-chosen={chosen}>
+<div class="doc-card doc-tile dd-lift" use:arrive class:is-chosen={chosen}>
   <button type="button" class="doc-open dd-pressable" data-doc={doc.id} aria-pressed={selection.active ? chosen : undefined} use:hold={() => selection.toggle(doc.id)} onclick={tap}>
     <span class="doc-thumb tile-cover" aria-hidden="true"><Cover {doc} /><StatusMark {status} />{#if selection.active}<span class="doc-check" class:is-on={chosen}><Icon name="check" /></span>{/if}</span>
     {#if status === 'reading'}
@@ -51,7 +52,7 @@
       {#if doc.offloaded}<span class="t-data-small faint">{t('details.offloadedShort')}</span>{/if}
     </span>
   </button>
-  {#if !selection.active}<button type="button" class="btn-icon doc-more" aria-label={t('library.detailsFor', { title: doc.title })} onclick={details}><Icon name="ellipsis-vertical" /></button>{/if}
+  {#if !selection.active}<button type="button" class="btn-icon doc-more" aria-label={t('library.moreFor', { title: doc.title })} onclick={more}><Icon name="menu" /></button>{/if}
 </div>
 
 <style>

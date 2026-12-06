@@ -12,12 +12,12 @@ export const DetailsSheet = part(() => import('./sheets/DetailsSheet.svelte'));
 export const EditSheet = part(() => import('./sheets/EditSheet.svelte'));
 export const ReadingPanel = part(() => import('./sheets/ReadingPanel.svelte'));
 export const SearchSheet = part(() => import('./sheets/SearchSheet.svelte'));
-export const SettingsSheet = part(() => import('./sheets/SettingsSheet.svelte'));
+export const SettingsScreen = part(() => import('./SettingsScreen.svelte'));
 export const StorageSheet = part(() => import('./sheets/StorageSheet.svelte'));
 
 /** Fetches every part when the main thread is free, the reader first. */
 export function prefetchParts(): void {
-  const all = [ReaderView, DetailsSheet, SettingsSheet, ArrangeSheet, NotesView, StatsView, ReadingPanel, ContentsSheet, SearchSheet, EditSheet, StorageSheet];
+  const all = [ReaderView, DetailsSheet, SettingsScreen, ArrangeSheet, NotesView, StatsView, ReadingPanel, ContentsSheet, SearchSheet, EditSheet, StorageSheet];
   const idle = (fn: () => void) => ('requestIdleCallback' in globalThis ? requestIdleCallback(fn, { timeout: 3000 }) : setTimeout(fn, 1200));
   const next = () => {
     const load = all.shift();

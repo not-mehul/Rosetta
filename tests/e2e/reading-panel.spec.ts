@@ -97,7 +97,7 @@ test('a comic gets Page and Light only: no type, no reading aloud', async ({ pag
 
 test('Settings has tabs: general, the reading defaults, listening, data and about', async ({ page }) => {
   await page.click('#openSettings');
-  const sheet = page.locator('dialog[open]');
+  const sheet = page.locator('#settingsScreen');
   await expect(sheet.getByRole('tablist').getByRole('tab')).toHaveText(['General', 'Reading', 'Listen', 'Data', 'About']);
   // Icons sharing the row evenly; only the open tab shows its word.
   const widths = await sheet.getByRole('tab').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));

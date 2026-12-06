@@ -158,7 +158,8 @@ test('collections, tags and series from a document’s details', async ({ page }
   await add(page, ['lantern.epub', 'salt-road.fb2', 'garden.md']);
   await expect(page.locator('.doc-card')).toHaveCount(3);
 
-  await page.getByRole('button', { name: 'Details for The Lantern Keeper' }).click();
+  await page.getByRole('button', { name: 'More for The Lantern Keeper' }).click();
+  await page.click('[data-action="details"]');
   await page.click('#editDetails');
   await page.fill('#editSeries', 'Coast');
   await page.fill('#editVolume', '1');
@@ -198,6 +199,23 @@ test('collections, tags and series from a document’s details', async ({ page }
   await page.keyboard.press('Escape');
   await expect(page.locator('.doc-card').nth(0)).toContainText('The Lantern Keeper');
   await expect(page.locator('.doc-card').nth(1)).toContainText('The Salt Road');
+});
+
+test('a half-typed edit closed is discarded, and Undo brings it back as it was', async ({ page }) => {
+  await add(page, ['lantern.epub', 'tide.txt']);
+  await page.getByRole('button', { name: 'More for The Lantern Keeper' }).click();
+  await page.click('[data-action="details"]');
+  await page.click('#editDetails');
+  // Nothing typed: closing says nothing.
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#editDetails')).toBeVisible();
+  await expect(page.locator('#toast')).toHaveCount(0);
+  await page.click('#editDetails');
+  await page.fill('#editSeries', 'Coast');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#toast')).toContainText('Discarded your draft.');
+  await page.locator('#toast').getByRole('button', { name: 'Undo' }).click();
+  await expect(page.locator('#editSeries')).toHaveValue('Coast');
 });
 
 test('all notes gather in one place and search', async ({ page }) => {
@@ -255,17 +273,17 @@ test('the interface speaks Spanish, French and German', async ({ page }) => {
   await page.click('#openSettings');
   await page.click('#language');
   await page.click('.dd-option[data-value="es"]');
-  await expect(page.locator('.sheet-title')).toHaveText('Ajustes');
+  await expect(page.locator('#settingsScreen .screen-header-title')).toHaveText('Ajustes');
   await page.click('#language');
   await page.click('.dd-option[data-value="fr"]');
-  await expect(page.locator('.sheet-title')).toHaveText('Réglages');
+  await expect(page.locator('#settingsScreen .screen-header-title')).toHaveText('Réglages');
   await page.click('#language');
   await page.click('.dd-option[data-value="de"]');
-  await expect(page.locator('.sheet-title')).toHaveText('Einstellungen');
+  await expect(page.locator('#settingsScreen .screen-header-title')).toHaveText('Einstellungen');
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');
   await page.click('#language');
   await page.click('.dd-option[data-value="en"]');
-  await expect(page.locator('.sheet-title')).toHaveText('Settings');
+  await expect(page.locator('#settingsScreen .screen-header-title')).toHaveText('Settings');
 });
 
 test('library, reader and sheets pass an accessibility check', async ({ page }) => {
@@ -275,7 +293,9 @@ test('library, reader and sheets pass an accessibility check', async ({ page }) 
   await expectAccessible(page);
 
   await page.click('#openSettings');
-  await expectAccessible(page, '.sheet');
+  // Contrast is judged at rest: a chosen segment fades in as its setting loads.
+  await page.waitForFunction(() => document.querySelector('#settingsScreen')?.getAnimations({ subtree: true }).every((a) => a.playState !== 'running'));
+  await expectAccessible(page, '#settingsScreen');
   await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: /^The Lantern Keeper/ }).click();

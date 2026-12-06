@@ -1,6 +1,6 @@
 <script lang="ts">
-  // What a long press offers: the thing's name, then its actions as rows,
-  // each an icon and a verb (style.md §8.10's modal).
+  // What a long press or a "More" (≡) offers: the thing's name, then its
+  // actions as the package's menu rows (style.md §8.24), in a centred modal.
   import { t } from '../../i18n/index.svelte';
   import { ui } from '../../state/ui.svelte';
   import Icon from './Icon.svelte';
@@ -10,45 +10,23 @@
 {#if ui.actionsRequest}
   {@const request = ui.actionsRequest}
   <Modal title={request.title} closeLabel={t('action.close')} onclose={() => request.resolve(null)}>
-    <div class="action-list" role="group" aria-label={request.title}>
+    <ul class="menu-list" aria-label={request.title}>
       {#each request.actions as a (a.id)}
-        <button type="button" class="action-row" class:is-danger={a.danger} data-action={a.id} aria-current={a.current || undefined} onclick={() => request.resolve(a.id)}>
-          {#if a.swatch}<span class="hl-dot hl-{a.swatch} action-swatch" aria-hidden="true"></span>{:else if a.icon}<Icon name={a.icon} />{/if}
-          <span class="action-label">{a.label}</span>
-          {#if a.current}<Icon name="check" />{/if}
-        </button>
+        <li>
+          <button type="button" class="menu-row" class:is-danger={a.danger} data-action={a.id} aria-current={a.current || undefined} onclick={() => request.resolve(a.id)}>
+            {#if a.swatch}<span class="hl-dot hl-{a.swatch} action-swatch" aria-hidden="true"></span>{:else if a.icon}<Icon name={a.icon} />{/if}
+            <span class="menu-row-text">{a.label}</span>
+            {#if a.current}<span class="action-current"><Icon name="check" /></span>{/if}
+          </button>
+        </li>
       {/each}
-    </div>
+    </ul>
   </Modal>
 {/if}
 
 <style>
-  .action-list {
-    display: grid;
-    gap: var(--space-1);
-    margin-inline: calc(var(--space-2) * -1);
-  }
-  .action-row {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-    min-height: 48px;
-    padding: var(--space-2) var(--space-3);
-    border: 0;
-    border-radius: var(--corner-md);
-    background: none;
-    color: var(--text-heading);
-    font: inherit;
-    text-align: start;
-    cursor: pointer;
-  }
-  .action-row:hover,
-  .action-row:focus-visible {
-    background: var(--hover-bg);
-  }
-  .action-label {
-    flex: 1;
-    min-width: 0;
+  .menu-list {
+    margin-bottom: 0;
   }
   .action-swatch {
     flex: none;
@@ -56,12 +34,13 @@
     height: 20px;
     margin: 2px;
   }
-  .action-row :global(svg) {
-    flex: none;
+  /* The one in effect now: an amber tick at the end of its row. */
+  .action-current {
+    display: inline-flex;
     color: var(--accent-amber);
   }
-  .action-row.is-danger,
-  .action-row.is-danger :global(svg) {
-    color: var(--danger);
+  .action-current > :global(svg) {
+    width: 18px;
+    height: 18px;
   }
 </style>

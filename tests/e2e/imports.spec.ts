@@ -23,13 +23,20 @@ test.describe('in a browser that picks folders', () => {
     copyFileSync(fixture('tide.txt'), join(root, 'Calibre Library', 'tide.txt'));
 
     await page.goto('/');
-    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#addFolderFirst')]);
+    // A folder is behind the add button, held.
+    const fab = (await page.locator('#addDocs').boundingBox())!;
+    await page.mouse.move(fab.x + fab.width / 2, fab.y + fab.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(650);
+    await page.mouse.up();
+    const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('[data-action="folder"]')]);
     await chooser.setFiles(join(root, 'Calibre Library'));
     await expect(page.locator('.doc-card')).toHaveCount(2);
     const tile = page.locator('.doc-card', { hasText: 'The Night Watch' });
     await expect(tile).toBeVisible();
     await expect(tile.locator('img')).toHaveCount(1);
     await tile.locator('.doc-more').click();
+    await page.click('[data-action="details"]');
     await expect(page.locator('dialog[open]')).toContainText('Harbour Tales');
     await expect(page.locator('dialog[open]')).toContainText('#lighthouses');
   });

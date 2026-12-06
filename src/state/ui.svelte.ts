@@ -1,3 +1,4 @@
+import { navigate } from 'dusk-dawn';
 import { t } from '../i18n/index.svelte';
 import type { IconName } from '../components/ui/icons';
 import type { HighlightColour } from './db';
@@ -62,7 +63,7 @@ export interface ActionsRequest {
 }
 
 /** Overlays the app opens; one at a time per kind. */
-export type Overlay = 'settings' | 'contents' | 'search' | 'type' | 'details' | 'edit' | 'storage' | null;
+export type Overlay = 'contents' | 'search' | 'type' | 'details' | 'edit' | 'storage' | null;
 
 /** Settings' tabs. */
 export type SettingsTab = 'general' | 'reading' | 'listen' | 'data' | 'about';
@@ -87,6 +88,8 @@ class UiState {
   panelTab = $state<PanelTab>('text');
   /** Settings' tab last used. */
   settingsTab = $state<SettingsTab>('general');
+  /** Settings is a screen of its own over Home (style.md §8.17), not a sheet: a sheet (Storage) can open over it. */
+  settingsOpen = $state(false);
   /** The document the details sheet is about. */
   detailsId = $state<string | null>(null);
   toast = $state.raw<Toast | null>(null);
@@ -97,6 +100,7 @@ class UiState {
   onBack: (() => boolean) | null = null;
 
   private closers: (() => void)[] = [];
+  private drafts = new Map<string, unknown>();
   private toastTimer: ReturnType<typeof setTimeout> | undefined;
   private toastKey = 0;
 
@@ -110,6 +114,24 @@ class UiState {
   /** A toast with Undo. */
   undoable(message: string, undo: () => void): void {
     this.notify(message, 'success', { label: t('action.undo'), run: undo });
+  }
+
+  /**
+   * A half-filled form closed without saving (style.md §8.12): it goes, with
+   * Undo, which keeps the draft for the form to take and reopens it.
+   */
+  discarded(key: string, draft: unknown, reopen: () => void): void {
+    this.undoable(t('draft.discarded'), () => {
+      this.drafts.set(key, draft);
+      reopen();
+    });
+  }
+
+  /** The draft Undo brought back for this form, once. */
+  takeDraft<T>(key: string): T | undefined {
+    const draft = this.drafts.get(key) as T | undefined;
+    this.drafts.delete(key);
+    return draft;
   }
 
   /** Holds the toast on screen while it is touched or hovered. */
@@ -189,12 +211,26 @@ class UiState {
   /** Goes to a top-level section, closing any sheet over the one before. */
   go(section: Section): void {
     this.overlay = null;
+    this.settingsOpen = false;
     this.section = section;
     globalThis.scrollTo?.({ top: 0 });
   }
 
   open(overlay: Exclude<Overlay, null>): void {
     this.overlay = overlay;
+  }
+
+  /** Settings slides in from the right, a screen deeper (style.md §11.2). */
+  openSettings(): void {
+    void navigate('forward', () => {
+      this.overlay = null;
+      this.settingsOpen = true;
+      globalThis.scrollTo?.({ top: 0 });
+    });
+  }
+
+  closeSettings(): void {
+    if (this.settingsOpen) void navigate('back', () => (this.settingsOpen = false));
   }
 
   close(): void {
@@ -221,6 +257,10 @@ class UiState {
       return true;
     }
     if (this.onBack?.()) return true;
+    if (this.settingsOpen) {
+      this.closeSettings();
+      return true;
+    }
     if (this.section !== 'library') {
       this.go('library');
       return true;

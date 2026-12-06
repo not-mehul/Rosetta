@@ -9,7 +9,8 @@ test('details lead with the cover and one button, then rows, with Remove alone a
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#addFirst')]);
   await chooser.setFiles([fixture('lantern.epub'), fixture('garden.md')]);
   await expect(page.locator('.doc-card')).toHaveCount(2);
-  await page.getByRole('button', { name: 'Details for Garden Diary' }).click();
+  await page.getByRole('button', { name: 'More for Garden Diary' }).click();
+  await page.click('[data-action="details"]');
 
   const sheet = page.locator('dialog[open]');
   await expect(sheet.locator('.details-cover .cover-art')).toBeVisible();

@@ -1,7 +1,20 @@
+<script lang="ts" module>
+  interface EditDraft {
+    title: string;
+    author: string;
+    series: string;
+    seriesIndex: string;
+    tags: string;
+    collections: string[];
+    cover: Uint8Array | null;
+  }
+</script>
+
 <script lang="ts">
   // A document's details, as the reader wants them: title, author, series,
   // tags, collections and cover. Imported titles are often wrong.
   import { untrack } from 'svelte';
+  import { draftChanged } from 'dusk-dawn';
   import { t } from '../../i18n/index.svelte';
   import { coverFrom, pickFiles } from '../../lib/pick';
   import { library, parseTags } from '../../state/library.svelte';
@@ -12,15 +25,41 @@
   import Sheet from '../ui/Sheet.svelte';
 
   let { id, onclose }: { id: string; onclose: () => void } = $props();
-  // The form starts from the document as it is when the sheet opens.
+  // The form starts from the document as it is when the sheet opens, or from
+  // the draft that was discarded when Undo brings it back (style.md §8.12).
   const doc = untrack(() => library.get(id));
-  let title = $state(doc?.title ?? '');
-  let author = $state(doc?.author ?? '');
-  let series = $state(doc?.series ?? '');
-  let seriesIndex = $state(doc?.seriesIndex === null || doc?.seriesIndex === undefined ? '' : String(doc.seriesIndex));
-  let tags = $state((doc?.tags ?? []).join(', '));
-  let collections = $state<string[]>([...(doc?.collections ?? [])]);
-  let cover = $state.raw<Uint8Array | null>(doc?.cover ?? null);
+  const initial: EditDraft = {
+    title: doc?.title ?? '',
+    author: doc?.author ?? '',
+    series: doc?.series ?? '',
+    seriesIndex: doc?.seriesIndex === null || doc?.seriesIndex === undefined ? '' : String(doc.seriesIndex),
+    tags: (doc?.tags ?? []).join(', '),
+    collections: [...(doc?.collections ?? [])],
+    cover: doc?.cover ?? null,
+  };
+  const start = untrack(() => ui.takeDraft<EditDraft>(`edit:${id}`)) ?? initial;
+  let title = $state(start.title);
+  let author = $state(start.author);
+  let series = $state(start.series);
+  let seriesIndex = $state(start.seriesIndex);
+  let tags = $state(start.tags);
+  let collections = $state<string[]>([...start.collections]);
+  let cover = $state.raw<Uint8Array | null>(start.cover);
+
+  const current = (): EditDraft => ({ title, author, series, seriesIndex, tags, collections: [...collections], cover });
+
+  /** Closing without saving: anything typed goes, with Undo to bring it back. */
+  function close() {
+    const draft = current();
+    // A cover is compared by identity: JSON would spell out every byte.
+    if (draftChanged({ ...initial, cover: null }, { ...draft, cover: null }) || draft.cover !== initial.cover) {
+      ui.discarded(`edit:${id}`, draft, () => {
+        ui.detailsId = id;
+        ui.open('edit');
+      });
+    }
+    onclose();
+  }
 
   async function pickCover() {
     const [file] = await pickFiles('image/*', false);
@@ -55,7 +94,7 @@
 </script>
 
 {#if doc}
-  <Sheet title={t('edit.title')} {onclose}>
+  <Sheet title={t('edit.title')} onclose={close}>
     <form
       class="form-stack"
       id="editForm"
@@ -114,7 +153,7 @@
     </form>
     {#snippet footer()}
       <div class="btn-row">
-        <button type="button" class="btn btn-muted" onclick={onclose}>{t('action.cancel')}</button>
+        <button type="button" class="btn btn-muted" onclick={close}>{t('action.cancel')}</button>
         <button type="submit" form="editForm" class="btn btn-primary" id="saveDetails">{t('action.save')}</button>
       </div>
     {/snippet}

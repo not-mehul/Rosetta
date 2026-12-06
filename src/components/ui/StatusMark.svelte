@@ -3,7 +3,7 @@
   // (a dashed ring in the dim text colour), being read (an open book on
   // amber) or finished (a tick on sage). Its name is in the document's button for
   // screen readers, so the mark itself is drawn only.
-  import { playIcon } from '../../lib/iconMotion';
+  import { playIcon } from 'dusk-dawn';
   import type { DocStatus } from '../../state/library.svelte';
   import Icon from './Icon.svelte';
 

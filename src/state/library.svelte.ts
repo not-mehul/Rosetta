@@ -1,5 +1,6 @@
 // The library: every document added, with its cover, place and progress.
 
+import { foldText, queryWords } from 'dusk-dawn';
 import { FormatError, PasswordError, readInfo, type DocInfo } from '../formats';
 import { titleFromName } from '../formats/sniff';
 import { db, hashBytes, toBytes, withDefaults, type Collection, type Mark, type StoredDoc } from './db';
@@ -258,12 +259,13 @@ function storable(bytes: Uint8Array): Blob | Uint8Array {
   return typeof Blob !== 'undefined' && !import.meta.env?.VITEST ? new Blob([bytes as BlobPart]) : bytes;
 }
 
-/** Library search: every word must match the title, author, series, file name or a tag ("#tag" matches tags only). */
+/** Library search: every word, in any order and accents ignored (style.md §8.6), must match the title, author, series, file name or a tag ("#tag" matches tags only). */
 export function matches(d: StoredDoc, filter: string): boolean {
-  const words = filter.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const words = queryWords(filter);
   if (!words.length) return true;
-  const hay = `${d.title} ${d.author} ${d.series} ${d.fileName}`.toLowerCase();
-  return words.every((w) => (w.startsWith('#') ? d.tags.some((t) => t.startsWith(w.slice(1))) : hay.includes(w) || d.tags.some((t) => t.startsWith(w))));
+  const hay = foldText(`${d.title} ${d.author} ${d.series} ${d.fileName}`);
+  const tags = d.tags.map(foldText);
+  return words.every((w) => (w.startsWith('#') ? tags.some((t) => t.startsWith(w.slice(1))) : hay.includes(w) || tags.some((t) => t.startsWith(w))));
 }
 
 export function shelve(items: readonly StoredDoc[], shelf: LibraryShelf, sort: LibrarySort, filter = '', collection = ''): StoredDoc[] {

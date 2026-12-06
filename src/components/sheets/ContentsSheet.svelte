@@ -1,7 +1,7 @@
 <script lang="ts">
   // Contents, bookmarks and highlights, each a list that takes you there.
   import { t } from '../../i18n/index.svelte';
-  import { hold } from '../../lib/hold';
+  import { hold } from 'dusk-dawn';
   import { bookmarkActions, bookmarkName, highlightActions } from '../../lib/markActions';
   import { notesMarkdown, slug } from '../../lib/export';
   import { relativeDay } from '../../lib/format';

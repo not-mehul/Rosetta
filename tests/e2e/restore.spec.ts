@@ -31,7 +31,8 @@ function stored(page: Page, title: string) {
 test('restoring the archive brings back the finished shelf and tags', async ({ page, browser }) => {
   await page.goto('/');
   await add(page, ['garden.md', 'tide.txt']);
-  await page.getByRole('button', { name: 'Details for Garden Diary' }).click();
+  await page.getByRole('button', { name: 'More for Garden Diary' }).click();
+  await page.click('[data-action="details"]');
   await page.click('#toggleFinished');
   await page.getByRole('button', { name: 'Close' }).click();
   // Settings → Data: one way to back up, with the books' files or without.

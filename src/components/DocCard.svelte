@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { docMenu } from '../lib/docMenu';
   import { untrack } from 'svelte';
   import { t } from '../i18n/index.svelte';
   // A document in the library's list (style.md §7.2): cover, serif title, the
@@ -9,7 +10,6 @@
   import { reader } from '../state/reader.svelte';
   import { hold } from '../lib/hold';
   import { selection } from '../state/selection.svelte';
-  import { ui } from '../state/ui.svelte';
   import Cover from './ui/Cover.svelte';
   import Icon from './ui/Icon.svelte';
   import StatusMark from './ui/StatusMark.svelte';
@@ -28,10 +28,8 @@
     else void reader.open(doc.id);
   }
 
-  function details() {
-    ui.detailsId = doc.id;
-    ui.open('details');
-  }
+  /** Its "More" menu (style.md §8.24): read on, finish, start over, details. */
+  const more = () => void docMenu(doc);
 </script>
 
 <div class="doc-card dd-lift" class:is-new={isNew} class:is-chosen={chosen}>
@@ -59,7 +57,7 @@
       {/if}
     </span>
   </button>
-  {#if !selection.active}<button type="button" class="btn-icon doc-more" aria-label={t('library.detailsFor', { title: doc.title })} onclick={details}><Icon name="ellipsis-vertical" /></button>{/if}
+  {#if !selection.active}<button type="button" class="btn-icon doc-more" aria-label={t('library.moreFor', { title: doc.title })} onclick={more}><Icon name="menu" /></button>{/if}
 </div>
 
 <style>

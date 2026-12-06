@@ -93,7 +93,7 @@ test('holding a collection offers Rename and Delete; a tap still chooses it', as
     await page.mouse.up();
   };
   await hold();
-  await expect(page.locator('.action-row')).toHaveText(['Rename', 'Delete']);
+  await expect(page.locator('.menu-row')).toHaveText(['Rename', 'Delete']);
   await expect(chip).toHaveAttribute('aria-pressed', 'true');
   await page.click('[data-action=rename]');
   await expect(page.locator('#promptInput')).toHaveValue('Sea');
@@ -103,9 +103,9 @@ test('holding a collection offers Rename and Delete; a tap still chooses it', as
 
   // A right click (or the menu key) opens the same, without touch.
   await page.locator('.collection-chip').click({ button: 'right' });
-  await expect(page.locator('.action-row')).toHaveCount(2);
+  await expect(page.locator('.menu-row')).toHaveCount(2);
   await page.keyboard.press('Escape');
-  await expect(page.locator('.action-row')).toHaveCount(0);
+  await expect(page.locator('.menu-row')).toHaveCount(0);
 
   // A quick tap is still a tap.
   await page.locator('.collection-chip').click();

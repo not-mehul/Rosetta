@@ -3,6 +3,7 @@ import type { Messages } from './index.svelte';
 
 const fr: Messages = {
   'action.cancel': 'Annuler',
+  'action.back': 'Retour',
   'action.close': 'Fermer',
   'action.done': 'OK',
   'action.remove': 'Retirer',
@@ -198,6 +199,7 @@ const fr: Messages = {
   },
   'library.drop': 'Déposez pour ajouter à la bibliothèque',
   'library.detailsFor': 'Détails de {title}',
+  'library.moreFor': 'Plus pour {title}',
   'library.upNext': 'Pour la suite',
   'library.upNextAfter': 'Suite de {series}, après {title}',
 

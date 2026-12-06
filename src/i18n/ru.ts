@@ -3,6 +3,7 @@ import type { Messages } from './index.svelte';
 
 const ru: Messages = {
   'action.cancel': 'Отмена',
+  'action.back': 'Назад',
   'action.close': 'Закрыть',
   'action.done': 'Готово',
   'action.remove': 'Удалить',
@@ -165,6 +166,7 @@ const ru: Messages = {
   'library.adding': { one: 'Читаю {count} файл…', few: 'Читаю {count} файла…', many: 'Читаю {count} файлов…', other: 'Читаю {count} файла…' },
   'library.drop': 'Отпустите, чтобы добавить в библиотеку',
   'library.detailsFor': 'Сведения: {title}',
+  'library.moreFor': 'Ещё: {title}',
   'library.upNext': 'Дальше',
   'library.upNextAfter': 'Следующая в серии «{series}», после «{title}»',
   'mark.title': 'Выделение',

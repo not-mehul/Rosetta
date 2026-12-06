@@ -57,7 +57,7 @@ test('holding a book starts choosing; the chosen ones are finished, collected an
   await page.click('#selectAll');
   await expect(page.locator('#selectionBar [role=status] .visually-hidden')).toHaveText('3 chosen');
   await page.click('#selectCollect');
-  await page.click('.action-row:has-text("New collection")');
+  await page.click('.menu-row:has-text("New collection")');
   await page.fill('#promptInput', 'Sea');
   await page.click('#promptAction');
   await expect(page.locator('#toast')).toContainText('3 documents added to Sea.');
@@ -116,7 +116,7 @@ test('in Contents, a held bookmark is renamed or deleted, and a held highlight c
   await page.click('#tab-highlights');
   await hold(page, page.locator('.highlight-row').first());
   // The colour it has is marked; picking another changes it on the page too.
-  await expect(page.locator('.action-row[aria-current=true]')).toContainText('Sage');
+  await expect(page.locator('.menu-row[aria-current=true]')).toContainText('Sage');
   await page.click('[data-action="colour:amber"]');
   await expect(page.locator('.highlight-row .hl-bar.hl-amber')).toHaveCount(1);
   await expect(page.locator('mark.hl-amber')).toHaveText('Paragraph 1');
@@ -174,12 +174,18 @@ test('in Notes, a held highlight is recoloured, copied or deleted, with Undo', a
 test('a held tag is renamed or taken off everything, and the filter follows it', async ({ page }) => {
   await add(page, ['garden.md', 'tide.txt']);
   for (const title of ['Garden Diary', 'Tide']) {
-    await page.getByRole('button', { name: `Details for ${title}` }).click();
+    await page.getByRole('button', { name: `More for ${title}` }).click();
+    await page.click('[data-action="details"]');
     await page.click('#editDetails');
     await page.fill('#editTags', 'sea');
     await page.click('#saveDetails');
     await expect(page.locator('#toast')).toContainText('Details saved');
-    while (await page.locator('dialog[open]').count()) await page.keyboard.press('Escape');
+    // Back out of Edit details and Details (one Escape each).
+    for (let i = 0; i < 4 && (await page.locator('dialog[open]').count()); i++) {
+      await page.keyboard.press('Escape');
+      await page.waitForTimeout(150);
+    }
+    await expect(page.locator('dialog[open]')).toHaveCount(0);
   }
   await page.click('#arrangeLibrary');
   await page.click('.tag-chip[data-tag=sea]');
@@ -210,7 +216,7 @@ test('Continue reading held: finish, start over or details; the add button held 
   await expect(page.locator('#resume')).toBeVisible();
 
   await hold(page, page.locator('#resume'));
-  await expect(page.locator('.action-row')).toHaveText(['Continue', 'Mark finished', 'Start over', 'Details']);
+  await expect(page.locator('.menu-row')).toHaveText(['Continue', 'Mark finished', 'Start over', 'Details']);
   await page.click('[data-action=details]');
   await expect(page.locator('#editDetails')).toBeVisible();
   await page.keyboard.press('Escape');
@@ -222,7 +228,9 @@ test('Continue reading held: finish, start over or details; the add button held 
   await page.click('#toast button');
   await expect(page.locator('#resume')).toBeVisible();
 
-  // On a phone there's no folder to pick, so holding the add button just adds.
-  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), hold(page, page.locator('#addDocs'))]);
+  // Held, the add button offers files and the guide (no folder to pick here).
+  await hold(page, page.locator('#addDocs'));
+  await expect(page.locator('.menu-row')).toHaveText(['Add files', 'Read the guide']);
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('[data-action="files"]')]);
   expect(chooser).toBeTruthy();
 });

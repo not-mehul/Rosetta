@@ -8,7 +8,7 @@
   //   Listen  read aloud, its speed and voice
   // A book keeps changes to its text and page for itself; the icon in the
   // header puts it back on the defaults (set in Settings → Reading).
-  import { IconTabs, Switch } from 'dusk-dawn';
+  import { fitSegments, IconTabs, Switch } from 'dusk-dawn';
   import { t } from '../../i18n/index.svelte';
   import { autoScroll } from '../../state/autoscroll.svelte';
   import { reader } from '../../state/reader.svelte';
@@ -94,7 +94,7 @@
       {#if reader.doc?.format === 'pdf'}
         <div class="field">
           <span class="t-field-label" id="pdfViewLabel">{t('type.pdfView')}</span>
-          <div class="segmented" role="radiogroup" aria-labelledby="pdfViewLabel">
+          <div class="segmented full" role="radiogroup" aria-labelledby="pdfViewLabel" use:fitSegments>
             <button type="button" role="radio" id="pdfPages" aria-checked={!c || c.kind === 'pdf'} disabled={reader.loading} onclick={() => set({ pdfView: 'pages' })}>{t('type.pdfPages')}</button>
             <button type="button" role="radio" id="pdfText" aria-checked={c?.kind === 'flow'} disabled={reader.loading} onclick={() => set({ pdfView: 'text' })}>{t('type.pdfText')}</button>
           </div>
@@ -104,14 +104,14 @@
       {#if pdf}
         <div class="field">
           <span class="t-field-label" id="fitLabel">{t('type.pdfFit')}</span>
-          <div class="segmented" role="radiogroup" aria-labelledby="fitLabel">
+          <div class="segmented full" role="radiogroup" aria-labelledby="fitLabel" use:fitSegments>
             <button type="button" role="radio" id="fitWidth" aria-checked={v.pdfFit === 'width'} onclick={() => set({ pdfFit: 'width', pdfZoom: 1 })}>{t('type.fitWidth')}</button>
             <button type="button" role="radio" id="fitPage" aria-checked={v.pdfFit === 'page'} onclick={() => set({ pdfFit: 'page', pdfZoom: 1 })}>{t('type.fitPage')}</button>
           </div>
         </div>
         <div class="field">
           <span class="t-field-label" id="zoomLabel">{t('type.pdfZoom')}</span>
-          <div class="segmented" role="radiogroup" aria-labelledby="zoomLabel">
+          <div class="segmented full" role="radiogroup" aria-labelledby="zoomLabel" use:fitSegments>
             {#each [1, 1.5, 2, 3] as const as z (z)}
               <button type="button" role="radio" aria-checked={Math.abs(v.pdfZoom - z) < 0.01} onclick={() => set({ pdfZoom: z })}>{z === 1 ? t('type.fit') : `${z * 100}%`}</button>
             {/each}

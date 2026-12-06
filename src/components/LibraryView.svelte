@@ -30,7 +30,7 @@
   import SelectionBar from './SelectionBar.svelte';
   import { selection } from '../state/selection.svelte';
   import { hold } from '../lib/hold';
-  import type { StoredDoc } from '../state/db';
+  import { docMenu } from '../lib/docMenu';
   import { hatch } from '../lib/delight';
 
   let filter = $state('');
@@ -64,43 +64,19 @@
   /** Phones and tablets pick folders with the system picker; browsers that can, with their folder input. */
   const canAddFolder = isNative || canPickFolder;
 
-  /** The add button held: files, or a whole folder. */
+  /** The add button held (style.md §8.1): files, a whole folder, or the guide to read. */
   async function addChoices() {
-    if (!canAddFolder) return add();
     const choice = await ui.actions({
       title: t('library.add'),
       actions: [
         { id: 'files', label: t('library.addFiles'), icon: 'file-plus' },
         ...(canAddFolder ? [{ id: 'folder', label: t('library.addFolder'), icon: 'folder-open' as const }] : []),
+        { id: 'guide', label: t('library.readGuide'), icon: 'book-open' },
       ],
     });
     if (choice === 'files') await add();
     else if (choice === 'folder') addFolder();
-  }
-
-  /** Continue reading held: go on, mark it finished, start over, or its details. */
-  async function resumeActions(doc: StoredDoc) {
-    const choice = await ui.actions({
-      title: doc.title,
-      actions: [
-        { id: 'open', label: t('details.continue'), icon: 'book-open' },
-        { id: 'finish', label: t('details.markFinished'), icon: 'check' },
-        { id: 'over', label: t('details.startOver'), icon: 'rotate-ccw' },
-        { id: 'details', label: t('details.title'), icon: 'info' },
-      ],
-    });
-    if (choice === 'open') await reader.open(doc.id);
-    else if (choice === 'finish') {
-      await library.update(doc.id, { finishedAt: Date.now() });
-      ui.undoable(t('select.finished', { count: 1 }), () => void library.update(doc.id, { finishedAt: null }));
-    } else if (choice === 'over') {
-      const { location, progress } = doc;
-      await library.update(doc.id, { location: null, progress: 0 });
-      ui.undoable(t('details.startedOver'), () => void library.update(doc.id, { location, progress }));
-    } else if (choice === 'details') {
-      ui.detailsId = doc.id;
-      ui.open('details');
-    }
+    else if (choice === 'guide') await addGuide();
   }
 
   async function newCollection() {
@@ -130,16 +106,15 @@
   <main>
     {#if library.loaded && !library.items.length}
       <EmptyState icon="library" title={t('library.emptyTitle')} text={t('library.emptyText')}>
-        <button type="button" class="btn btn-primary" id="addFirst" onclick={() => void add()}><Icon name="plus" />{t('library.add')}</button>
-        {#if canAddFolder}<button type="button" class="btn btn-secondary" id="addFolderFirst" onclick={addFolder}><Icon name="folder-open" />{t('library.addFolder')}</button>{/if}
-        <button type="button" class="btn btn-muted" id="readGuide" onclick={() => void addGuide()}>{t('library.readGuide')}</button>
+        <!-- One secondary button (style.md §8.14): a folder and the guide are behind the add button, held. -->
+        <button type="button" class="btn btn-secondary" id="addFirst" onclick={() => void add()}>{t('library.add')}</button>
       </EmptyState>
     {:else if library.loaded}
       <LibraryCards quiet={!current && !next} />
       {#if current}
         <section class="resume panel" aria-label={t('library.continue')}>
           <p class="t-section-label">{t('library.continue')}</p>
-          <button type="button" class="resume-body" id="resume" use:hold={() => void resumeActions(current)} onclick={() => void reader.open(current.id)}>
+          <button type="button" class="resume-body" id="resume" use:hold={() => void docMenu(current)} onclick={() => void reader.open(current.id)}>
             <span class="doc-thumb resume-thumb" aria-hidden="true"><Cover doc={current} small /></span>
             <span class="resume-text">
               <span class="t-card-title ellipsis-2">{current.title}</span>
@@ -224,7 +199,7 @@
 
 {#if selection.active}
   <SelectionBar shown={docs.map((d) => d.id)} />
-{:else if library.items.length}
+{:else if library.loaded}
   <button type="button" class="fab" id="addDocs" aria-label={t('library.add')} use:hold={() => void addChoices()} onclick={() => void add()}><Icon name="plus" /></button>
 {/if}
 

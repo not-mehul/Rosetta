@@ -2,7 +2,7 @@
   // How the words come: scrolling, a page at a time, or Flow's sentence at a
   // time; and keeping the screen on. In a book under Aa → Page, and as the
   // defaults in Settings.
-  import { Switch } from 'dusk-dawn';
+  import { fitSegments, Switch } from 'dusk-dawn';
   import { t } from '../../i18n/index.svelte';
   import type { Settings } from '../../state/settings';
   import Icon from '../ui/Icon.svelte';
@@ -20,7 +20,7 @@
 
 <div class="field">
   <span class="t-field-label" id="modeLabel">{t('type.mode')}</span>
-  <div class="segmented" role="radiogroup" aria-labelledby="modeLabel">
+  <div class="segmented full" role="radiogroup" aria-labelledby="modeLabel" use:fitSegments>
     <button type="button" role="radio" id="modeScroll" aria-checked={v.readingMode === 'scroll'} onclick={() => set({ readingMode: 'scroll' })}>{t('type.scroll')}</button>
     <button type="button" role="radio" id="modePaged" aria-checked={v.readingMode === 'paged'} onclick={() => set({ readingMode: 'paged' })}>{t('type.pages')}</button>
     {#if !pictures}<button type="button" role="radio" id="modeFlow" aria-checked={v.readingMode === 'flow'} onclick={() => set({ readingMode: 'flow' })}>{t('type.flow')}</button>{/if}

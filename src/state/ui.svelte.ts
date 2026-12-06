@@ -62,7 +62,7 @@ export interface ActionsRequest {
 }
 
 /** Overlays the app opens; one at a time per kind. */
-export type Overlay = 'settings' | 'contents' | 'search' | 'type' | 'details' | 'edit' | 'storage' | null;
+export type Overlay = 'contents' | 'search' | 'type' | 'details' | 'edit' | 'storage' | null;
 
 /** Settings' tabs. */
 export type SettingsTab = 'general' | 'reading' | 'listen' | 'data' | 'about';
@@ -87,6 +87,8 @@ class UiState {
   panelTab = $state<PanelTab>('text');
   /** Settings' tab last used. */
   settingsTab = $state<SettingsTab>('general');
+  /** Settings is a screen of its own over Home (style.md §8.17), not a sheet: a sheet (Storage) can open over it. */
+  settingsOpen = $state(false);
   /** The document the details sheet is about. */
   detailsId = $state<string | null>(null);
   toast = $state.raw<Toast | null>(null);
@@ -189,12 +191,23 @@ class UiState {
   /** Goes to a top-level section, closing any sheet over the one before. */
   go(section: Section): void {
     this.overlay = null;
+    this.settingsOpen = false;
     this.section = section;
     globalThis.scrollTo?.({ top: 0 });
   }
 
   open(overlay: Exclude<Overlay, null>): void {
     this.overlay = overlay;
+  }
+
+  openSettings(): void {
+    this.overlay = null;
+    this.settingsOpen = true;
+    globalThis.scrollTo?.({ top: 0 });
+  }
+
+  closeSettings(): void {
+    this.settingsOpen = false;
   }
 
   close(): void {
@@ -221,6 +234,10 @@ class UiState {
       return true;
     }
     if (this.onBack?.()) return true;
+    if (this.settingsOpen) {
+      this.closeSettings();
+      return true;
+    }
     if (this.section !== 'library') {
       this.go('library');
       return true;

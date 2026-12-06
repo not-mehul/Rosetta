@@ -20,15 +20,15 @@ test('a tapped icon plays its own motion, once', async ({ page }) => {
   await page.goto('/');
   // Nothing plays before a tap.
   await expect(page.locator('svg[data-play]')).toHaveCount(0);
+  // Settings is a screen of its own, so the gear goes with the library it sits on.
   await page.click('#openSettings');
-  await expect.poll(() => motions(page, 'settings')).toEqual(['icon-gear']);
   // A tab's icon plays as it is chosen; each icon its own.
   await page.click('#settings-data');
   await expect.poll(() => motions(page, 'database')).toEqual(['icon-settle', 'icon-settle-small']);
   await page.click('#settings-about');
   await expect.poll(() => motions(page, 'info')).toEqual(['icon-dot-drop', 'icon-grow']);
   // And comes to rest: the attribute goes once the motion is over.
-  await expect(page.locator('svg[data-icon="settings"][data-play]')).toHaveCount(0, { timeout: 3000 });
+  await expect(page.locator('svg[data-icon="info"][data-play]')).toHaveCount(0, { timeout: 3000 });
   await page.keyboard.press('Escape');
   await page.click('#tab-stats');
   await expect.poll(() => motions(page, 'chart-column')).toEqual(['icon-rise']);
@@ -40,7 +40,8 @@ test('a cover mark plays when its book changes state, not when the library opens
   await chooser.setFiles([fixture('tide.txt'), fixture('garden.md')]);
   await expect(page.locator('.doc-card')).toHaveCount(2);
   await expect(page.locator('.status-mark svg[data-play]')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Details for Tide' }).click();
+  await page.getByRole('button', { name: 'More for Tide' }).click();
+  await page.click('[data-action="details"]');
   await page.click('#toggleFinished');
   await page.keyboard.press('Escape');
   const mark = page.locator('.doc-card', { hasText: 'Tide' }).locator('.status-mark');

@@ -4,6 +4,7 @@
   // Swipe down on the handle or the header to dismiss.
   import type { Snippet } from 'svelte';
   import { ui } from '../../state/ui.svelte';
+  import Icon from './Icon.svelte';
 
   interface Props {
     title: string;
@@ -75,7 +76,7 @@
     <div class="sheet-head">
       <h2 class="sheet-title" id={titleId}>{title}</h2>
       {#if actions}<div class="sheet-actions">{@render actions()}</div>{/if}
-      <button type="button" class="btn btn-muted" onclick={onclose}>{t('action.close')}</button>
+      <button type="button" class="btn-icon sheet-close" aria-label={t('action.close')} title={t('action.close')} onclick={onclose}><Icon name="x" /></button>
     </div>
   </div>
   <div class="sheet-body">
@@ -91,21 +92,12 @@
     touch-action: none;
   }
 
-  /* At large text sizes the title and Close take a line each rather than run off the side. */
-  .sheet-grip :global(.sheet-head) {
-    flex-wrap: wrap;
-  }
   .sheet-actions {
     display: flex;
     align-items: center;
     margin-left: auto;
   }
-  .sheet-actions + .btn {
+  .sheet-actions + .sheet-close {
     margin-left: 0;
-  }
-  .sheet-foot {
-    flex-shrink: 0;
-    padding: var(--space-3) var(--space-5) calc(var(--space-3) + var(--inset-bottom));
-    border-top: 1px solid var(--border-faint);
   }
 </style>

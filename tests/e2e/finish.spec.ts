@@ -104,7 +104,8 @@ test('Stats invites before it counts; storage is drawn as bars', async ({ page }
 
 test('Edit details shows the cover it will keep', async ({ page }) => {
   await add(page, ['lantern.epub', 'tide.txt']);
-  await page.getByRole('button', { name: 'Details for The Lantern Keeper' }).click();
+  await page.getByRole('button', { name: 'More for The Lantern Keeper' }).click();
+  await page.click('[data-action="details"]');
   await page.click('#editDetails');
   const cover = page.locator('.edit-cover .cover-art');
   await expect(cover).toBeVisible();

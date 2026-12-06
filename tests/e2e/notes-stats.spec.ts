@@ -58,6 +58,7 @@ test('a book note, a line from your notes, the weekly recap and the yearly goal'
 
   // Finished, so nothing is in progress: the library shows a line from the notes.
   await page.locator('.doc-more').first().click();
+  await page.click('[data-action="details"]');
   await page.click('#toggleFinished');
   // And a note on the whole book, kept as it's typed.
   await page.fill('#bookNote', 'Read it on the ferry.');
@@ -65,6 +66,7 @@ test('a book note, a line from your notes, the weekly recap and the yearly goal'
   await page.keyboard.press('Escape');
   await expect(page.locator('#lineOfDay')).toContainText('Paragraph 1 about stairs. The');
   await page.locator('.doc-more').first().click();
+  await page.click('[data-action="details"]');
   await expect(page.locator('#bookNote')).toHaveValue('Read it on the ferry.');
   await page.keyboard.press('Escape');
 

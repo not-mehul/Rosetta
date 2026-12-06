@@ -4,6 +4,7 @@
 
 const en = {
   'action.cancel': 'Cancel',
+  'action.back': 'Back',
   'action.close': 'Close',
   'action.done': 'Done',
   'action.remove': 'Remove',
@@ -199,6 +200,7 @@ const en = {
   },
   'library.drop': 'Drop to add to the library',
   'library.detailsFor': 'Details for {title}',
+  'library.moreFor': 'More for {title}',
   'library.upNext': 'Up next',
   'library.upNextAfter': 'Next in {series}, after {title}',
 

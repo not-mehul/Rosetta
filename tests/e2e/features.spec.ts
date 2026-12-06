@@ -158,7 +158,8 @@ test('collections, tags and series from a document’s details', async ({ page }
   await add(page, ['lantern.epub', 'salt-road.fb2', 'garden.md']);
   await expect(page.locator('.doc-card')).toHaveCount(3);
 
-  await page.getByRole('button', { name: 'Details for The Lantern Keeper' }).click();
+  await page.getByRole('button', { name: 'More for The Lantern Keeper' }).click();
+  await page.click('[data-action="details"]');
   await page.click('#editDetails');
   await page.fill('#editSeries', 'Coast');
   await page.fill('#editVolume', '1');
@@ -255,17 +256,17 @@ test('the interface speaks Spanish, French and German', async ({ page }) => {
   await page.click('#openSettings');
   await page.click('#language');
   await page.click('.dd-option[data-value="es"]');
-  await expect(page.locator('.sheet-title')).toHaveText('Ajustes');
+  await expect(page.locator('#settingsScreen .screen-header-title')).toHaveText('Ajustes');
   await page.click('#language');
   await page.click('.dd-option[data-value="fr"]');
-  await expect(page.locator('.sheet-title')).toHaveText('Réglages');
+  await expect(page.locator('#settingsScreen .screen-header-title')).toHaveText('Réglages');
   await page.click('#language');
   await page.click('.dd-option[data-value="de"]');
-  await expect(page.locator('.sheet-title')).toHaveText('Einstellungen');
+  await expect(page.locator('#settingsScreen .screen-header-title')).toHaveText('Einstellungen');
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');
   await page.click('#language');
   await page.click('.dd-option[data-value="en"]');
-  await expect(page.locator('.sheet-title')).toHaveText('Settings');
+  await expect(page.locator('#settingsScreen .screen-header-title')).toHaveText('Settings');
 });
 
 test('library, reader and sheets pass an accessibility check', async ({ page }) => {
@@ -275,7 +276,9 @@ test('library, reader and sheets pass an accessibility check', async ({ page }) 
   await expectAccessible(page);
 
   await page.click('#openSettings');
-  await expectAccessible(page, '.sheet');
+  // Contrast is judged at rest: a chosen segment fades in as its setting loads.
+  await page.waitForFunction(() => document.querySelector('#settingsScreen')?.getAnimations({ subtree: true }).every((a) => a.playState !== 'running'));
+  await expectAccessible(page, '#settingsScreen');
   await page.keyboard.press('Escape');
 
   await page.getByRole('button', { name: /^The Lantern Keeper/ }).click();

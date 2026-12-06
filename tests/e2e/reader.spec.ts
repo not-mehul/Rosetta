@@ -184,7 +184,8 @@ test('the library: marks for how far along, the filter, details, finishing and r
   await page.locator('#showingBar').getByRole('button', { name: 'Show everything' }).click();
   await expect(page.locator('.doc-card')).toHaveCount(3);
 
-  await page.getByRole('button', { name: 'Details for Garden Diary' }).click();
+  await page.getByRole('button', { name: 'More for Garden Diary' }).click();
+  await page.click('[data-action="details"]');
   await page.click('#toggleFinished');
   await page.getByRole('button', { name: 'Close' }).click();
   await page.click('#arrangeLibrary');
@@ -192,7 +193,8 @@ test('the library: marks for how far along, the filter, details, finishing and r
   await page.keyboard.press('Escape');
   await expect(page.locator('.doc-card .status-mark')).toHaveAttribute('data-status', 'finished');
 
-  await page.getByRole('button', { name: 'Details for Garden Diary' }).click();
+  await page.getByRole('button', { name: 'More for Garden Diary' }).click();
+  await page.click('[data-action="details"]');
   await page.click('#removeDoc');
   await expect(page.locator('#toast')).toContainText('Removed Garden Diary');
   await page.locator('.toast-action').click();
@@ -200,7 +202,13 @@ test('the library: marks for how far along, the filter, details, finishing and r
 });
 
 test('the guide opens from the empty library, and the theme can be set', async ({ page }) => {
-  await page.click('#readGuide');
+  // The guide is behind the add button, held.
+  const fab = (await page.locator('#addDocs').boundingBox())!;
+  await page.mouse.move(fab.x + fab.width / 2, fab.y + fab.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(650);
+  await page.mouse.up();
+  await page.click('[data-action="guide"]');
   await expect(page.locator('.reading h1')).toHaveText('A short guide to Rosetta');
   await page.click('#closeReader');
   await page.click('#openSettings');

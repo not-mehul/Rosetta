@@ -5,6 +5,7 @@
   // list, the order, a tag, and at the bottom a collection. A chosen state,
   // tag or collection is tapped again to let it go; a collection held offers
   // Rename and Delete. Every choice takes effect at once; Close keeps them.
+  import { fitSegments } from 'dusk-dawn';
   import { t } from '../../i18n/index.svelte';
   import { collectionActions, tagActions } from '../../lib/collections';
   import { hold } from '../../lib/hold';
@@ -60,7 +61,7 @@
 
   <div class="field">
     <span class="t-field-label" id="arrangeLayout">{t('arrange.layout')}</span>
-    <div class="segmented" role="radiogroup" aria-labelledby="arrangeLayout">
+    <div class="segmented full" role="radiogroup" aria-labelledby="arrangeLayout" use:fitSegments>
       {#each LAYOUTS as [id, label] (id)}
         <button type="button" role="radio" id="layout-{id}" aria-checked={v.layout === id} onclick={() => void settings.update({ layout: id })}>{label}</button>
       {/each}
@@ -69,7 +70,7 @@
 
   <div class="field">
     <span class="t-field-label" id="arrangeSort">{t('library.sort')}</span>
-    <div class="segmented" role="radiogroup" aria-labelledby="arrangeSort">
+    <div class="segmented full" role="radiogroup" aria-labelledby="arrangeSort" use:fitSegments>
       {#each SORTS as [id, label] (id)}
         <button type="button" role="radio" id="sort-{id}" aria-checked={v.sort === id} onclick={() => void settings.update({ sort: id })}>{label}</button>
       {/each}

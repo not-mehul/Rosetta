@@ -8,7 +8,7 @@
   import Home from './components/Home.svelte';
   import IdleDock from './components/ui/IdleDock.svelte';
   import Lazy from './components/Lazy.svelte';
-  import { ContentsSheet, DetailsSheet, EditSheet, ReaderView, ReadingPanel, SearchSheet, SettingsSheet, StorageSheet } from './components/parts';
+  import { ContentsSheet, DetailsSheet, EditSheet, ReaderView, ReadingPanel, SearchSheet, SettingsScreen, StorageSheet } from './components/parts';
   import ActionsModal from './components/ui/ActionsModal.svelte';
   import ConfirmModal from './components/ui/ConfirmModal.svelte';
   import PromptModal from './components/ui/PromptModal.svelte';
@@ -48,6 +48,8 @@
 
 {#if reader.doc}
   <Lazy load={ReaderView} />
+{:else if ui.settingsOpen}
+  <Lazy load={SettingsScreen} onclose={() => ui.closeSettings()} />
 {:else}
   <Home />
 {/if}
@@ -56,9 +58,7 @@
   <div class="drop-veil" aria-hidden="true"><p class="t-verdict">{t('library.drop')}</p></div>
 {/if}
 
-{#if ui.overlay === 'settings'}
-  <Lazy load={SettingsSheet} onclose={close} />
-{:else if ui.overlay === 'details' && ui.detailsId}
+{#if ui.overlay === 'details' && ui.detailsId}
   <Lazy load={DetailsSheet} id={ui.detailsId} onclose={close} />
 {:else if ui.overlay === 'edit' && ui.detailsId}
   <Lazy load={EditSheet} id={ui.detailsId} onclose={() => ui.open('details')} />
@@ -74,7 +74,7 @@
   {/if}
 {/if}
 
-<IdleDock label={t('idle.label')} disabled={!!reader.doc || !!ui.overlay || ui.section !== 'library'}><IdleStone /></IdleDock>
+<IdleDock label={t('idle.label')} disabled={!!reader.doc || !!ui.overlay || ui.settingsOpen || ui.section !== 'library'}><IdleStone /></IdleDock>
 
 <ActionsModal />
 <ConfirmModal />

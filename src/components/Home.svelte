@@ -1,10 +1,10 @@
 <script lang="ts">
-  // Home: Rosetta's name with a line under it about the section on screen,
+  // Home: today's date, Rosetta's name with a line under it about the section on screen,
   // Settings at the top right, and the three sections as icon tabs under
   // them (style.md §8.5.1): Library, Notes and Stats.
-  import { IconTabs, konami, play, secretTaps } from 'dusk-dawn';
+  import { eyebrowDate, IconTabs, konami, play, secretTaps } from 'dusk-dawn';
   import { untrack, type Snippet } from 'svelte';
-  import { t, type MessageKey } from '../i18n/index.svelte';
+  import { locale, t, type MessageKey } from '../i18n/index.svelte';
   import { hatch } from '../lib/delight';
   import { ui, type Section } from '../state/ui.svelte';
   import LibraryView from './LibraryView.svelte';
@@ -69,10 +69,11 @@
 <div class="container">
   <header class="site-header">
     <div class="site-title">
-      <h1 class="t-page-title" use:secretTaps={{ count: 7, onunlock: dust }}><span class="script-word" bind:this={scriptWord}>{script ?? 'Rosetta'}</span></h1>
+      <p class="eyebrow">{eyebrowDate(new Date(), locale())}</p>
+      <h1 class="t-page-title" use:secretTaps={{ count: 7, onunlock: dust }}><em class="script-word" bind:this={scriptWord}>{script ?? 'Rosetta'}</em></h1>
       <p class="t-tagline" id="sectionTagline">{t(TAGLINE[ui.section])}</p>
     </div>
-    <button type="button" class="btn-icon" id="openSettings" aria-label={t('settings.title')} onclick={() => ui.open('settings')}><Icon name="settings" /></button>
+    <button type="button" class="btn-icon" id="openSettings" aria-label={t('settings.title')} onclick={() => ui.openSettings()}><Icon name="settings" /></button>
   </header>
 
   <nav class="app-tabs" aria-label={t('sections.label')}>

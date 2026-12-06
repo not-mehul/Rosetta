@@ -182,14 +182,15 @@ ol {
 .sheet:has(.sheet-foot) .sheet-body {
   padding-bottom: var(--space-4);
 }
-.settings-group {
+/* A section of Stats: its parts spaced, a rule under each but the last. */
+.stats-group {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
   padding: var(--space-5) 0;
   border-bottom: 1px solid var(--border-faint);
 }
-.settings-group:last-child {
+.stats-group:last-child {
   border-bottom: 0;
 }
 
@@ -357,7 +358,7 @@ ol {
   align-items: stretch;
   background: var(--panel-bg);
   border: 1px solid var(--border-soft);
-  border-radius: var(--radius);
+  border-radius: var(--corner-lg);
   transition: background-color var(--dur-hover);
 }
 .doc-card:hover {
@@ -550,6 +551,7 @@ ol {
 }
 /* In a column that already spaces its parts (a settings group, the Aa panel), a list needs no margin of its own. */
 .settings-group > .settings-list,
+.stats-group > .settings-list,
 .panel-body > .settings-list {
   margin: 0;
 }
@@ -1131,49 +1133,6 @@ mark.tts {
   max-width: 100%;
 }
 
-/* Segmented controls that fill a row share it evenly, labels centred,
-   instead of bunching at the start of the track. */
-.field > .segmented,
-.settings-group > .segmented,
-.library-tools > .segmented {
-  display: flex;
-  /* With large text a segment that no longer fits moves to a second row. */
-  flex-wrap: wrap;
-}
-.field > .segmented button,
-.settings-group > .segmented button,
-.library-tools > .segmented button {
-  flex: 1 1 0;
-  min-width: max-content;
-  padding: 0 0.5rem;
-  text-align: center;
-  justify-content: center;
-}
-/* Options that no longer fit one line (large text, src/lib/fit.ts) sit two to
-   a row, each its own rounded segment, rather than three and a straggler. */
-.segmented.is-wrapped {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  border-radius: var(--corner-lg);
-}
-.segmented.is-wrapped button {
-  min-width: 0;
-  white-space: normal;
-  border-radius: var(--corner-md);
-  padding: var(--space-2) var(--space-2);
-}
-.segmented.is-wrapped button:last-child:nth-child(odd) {
-  grid-column: span 2;
-}
-.segmented.is-wrapped button[aria-checked='true'] {
-  border-radius: var(--corner-full);
-}
-/* A touch leaves no hover wash behind on the segment it lifted from. */
-@media (hover: none) {
-  .segmented button:hover:not([aria-checked='true']) {
-    background: transparent;
-  }
-}
 .flow-sentence.sans {
   font-family: var(--font-sans);
 }

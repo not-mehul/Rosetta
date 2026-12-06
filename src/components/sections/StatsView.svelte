@@ -83,7 +83,7 @@
         id="setGoals"
         onclick={() => {
           ui.settingsTab = 'general';
-          ui.open('settings');
+          ui.openSettings();
         }}>{t('stats.setGoals')}</button
       >
     </EmptyState>
@@ -99,7 +99,7 @@
 
     <!-- Goals are set in Settings → General; here, how far along they are. -->
     {#if goal || yearGoal}
-      <section class="settings-group goals">
+      <section class="stats-group goals">
         {#if goal}
           <div class="goal-figure">
             <h3 class="t-section-label" id="goalLabel">{t('stats.goal')}</h3>
@@ -132,13 +132,13 @@
           id="setGoals"
           onclick={() => {
             ui.settingsTab = 'general';
-            ui.open('settings');
+            ui.openSettings();
           }}>{t('stats.setGoals')}</button
         >
       </div>
     {/if}
 
-    <section class="settings-group">
+    <section class="stats-group">
       <h3 class="t-section-label">{t('stats.week')}</h3>
       <ul class="bar-list">
         {#each summary.week as d, i (d.day)}
@@ -151,7 +151,7 @@
       </ul>
     </section>
 
-    <section class="settings-group">
+    <section class="stats-group">
       <h3 class="t-section-label" id="calendarLabel">{t('stats.calendar')}</h3>
       <div class="calendar" style:--weeks={WEEKS}>
         <div class="calendar-months" aria-hidden="true">
@@ -189,7 +189,7 @@
     </section>
 
     {#if mostRead.length}
-      <section class="settings-group">
+      <section class="stats-group">
         <h3 class="t-section-label">{t('stats.mostRead')}</h3>
         <ul class="most-list">
           {#each mostRead as r, i (r.docId)}
@@ -205,7 +205,7 @@
     {/if}
 
     {#if finishedThisYear.length}
-      <section class="settings-group">
+      <section class="stats-group">
         <h3 class="t-section-label">{t('stats.finishedList')}</h3>
         <ul class="row-list">
           {#each finishedThisYear.sort((a, b) => b.finishedAt! - a.finishedAt!) as d (d.id)}

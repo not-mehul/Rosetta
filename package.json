@@ -54,7 +54,7 @@
     "@playwright/test": "^1.65.0",
     "@sveltejs/vite-plugin-svelte": "^7.3.1",
     "@types/node": "^26.6.6",
-    "dusk-dawn": "github:not-mehul/dusk-dawn#v3.5.0",
+    "dusk-dawn": "github:not-mehul/dusk-dawn#v3.6.0",
     "eslint": "^10.14.0",
     "eslint-plugin-svelte": "^3.24.0",
     "fake-indexeddb": "^6.2.7",

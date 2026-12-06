@@ -8,7 +8,7 @@
   import { fitSegments } from 'dusk-dawn';
   import { t } from '../../i18n/index.svelte';
   import { collectionActions, tagActions } from '../../lib/collections';
-  import { hold } from '../../lib/hold';
+  import { hold } from 'dusk-dawn';
   import { library } from '../../state/library.svelte';
   import type { LibraryLayout, LibraryShelf, LibrarySort } from '../../state/settings';
   import StatusMark from '../ui/StatusMark.svelte';

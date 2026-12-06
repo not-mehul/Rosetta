@@ -119,7 +119,7 @@ test('icons may move past their box; a new book pops on; sections slide', async 
   expect(await page.locator('svg[data-icon]').first().evaluate((el) => getComputedStyle(el).overflow)).toBe('visible');
 
   await add(page, ['lantern.epub', 'tide.txt']);
-  await expect(page.locator('.doc-card.is-new')).toHaveCount(2);
+  await expect(page.locator('.doc-card.dd-arrived')).toHaveCount(2);
 
   // Sections slide along the tabs' axis; the add button is not carried with them.
   await page.click('#tab-notes');

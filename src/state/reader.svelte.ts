@@ -12,7 +12,7 @@ import { chapterAt, chapterTicks, endInView, FAR_CHARS, flowProgress, globalOffs
 import { queryPattern, searchJoined, MAX_HITS, type Hit } from '../reader/search';
 import { t } from '../i18n/index.svelte';
 import { duration } from '../lib/format';
-import { successTick, tick } from '../platform/device';
+import { navigate, tick } from 'dusk-dawn';
 import { db, type HighlightColour, type Mark, type StoredDoc } from './db';
 import { library } from './library.svelte';
 import { stats } from './stats.svelte';
@@ -258,9 +258,16 @@ class ReaderState {
       });
       return;
     }
-    this.close();
-    this.loading = true;
-    this.doc = doc;
+    // The reader slides in from the right, a screen deeper (style.md §11.2).
+    // Opening one document from another is not deeper: it just changes.
+    await new Promise<void>((done) =>
+      void navigate(this.doc ? 'none' : 'forward', () => {
+        this.close();
+        this.loading = true;
+        this.doc = doc;
+        done();
+      }),
+    );
     try {
       const bytes = await library.bytes(id);
       if (!bytes) throw new Error(t('error.fileMissing'));
@@ -463,7 +470,7 @@ class ReaderState {
     const doc = this.doc;
     const ms = stats.sessionMs;
     const gained = this.content ? this.progress - this.openedProgress : 0;
-    this.close();
+    void navigate('back', () => this.close());
     // A toast that offers something (Undo, BookShelf) is worth more than the note.
     if (!doc || ms < 60_000 || ui.toast?.action) return;
     const percent = Math.floor(gained * 100);
@@ -573,7 +580,6 @@ class ReaderState {
     if (justFinished) {
       const finished = { ...doc, ...patch };
       cheer(null, { count: 80 });
-      if (settings.value.haptics) successTick();
       void this.finishedMessage(doc.id).then((message) => this.notifyFinished(doc, finished, message));
     }
   }
@@ -589,7 +595,6 @@ class ReaderState {
     const finished = { ...doc, ...patch };
     this.doc = finished;
     cheer(null, { count: 80 });
-    if (settings.value.haptics) successTick();
     void this.finishedMessage(doc.id).then((message) => this.notifyFinished(doc, finished, message));
   }
 
@@ -666,7 +671,7 @@ class ReaderState {
       note: '',
       createdAt: Date.now(),
     });
-    if (settings.value.haptics) tick();
+    tick();
     ui.notify(t('reader.bookmarked'), 'success');
   }
 
@@ -707,7 +712,7 @@ class ReaderState {
       if (this.freshMark === mark.id) this.freshMark = null;
     }, 1500);
     await this.putMark(mark);
-    if (settings.value.haptics) tick();
+    tick();
     return mark;
   }
 

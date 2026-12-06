@@ -8,7 +8,7 @@
   import type { StoredDoc } from '../state/db';
   import { docStatus } from '../state/library.svelte';
   import { reader } from '../state/reader.svelte';
-  import { hold } from '../lib/hold';
+  import { hold, showNew } from 'dusk-dawn';
   import { selection } from '../state/selection.svelte';
   import Cover from './ui/Cover.svelte';
   import Icon from './ui/Icon.svelte';
@@ -17,8 +17,11 @@
   let { doc }: { doc: StoredDoc } = $props();
 
   const status = $derived(docStatus(doc));
-  /** Added a moment ago: it pops onto the shelf (motion.css, shelf-pop). */
+  /** Added a moment ago: scrolled into view with its frame lit (style.md §11.2). */
   const isNew = untrack(() => Date.now() - doc.addedAt < 4000);
+  const arrive = (el: HTMLElement) => {
+    if (isNew) requestAnimationFrame(() => showNew(el));
+  };
 
   const chosen = $derived(selection.has(doc.id));
 
@@ -32,7 +35,7 @@
   const more = () => void docMenu(doc);
 </script>
 
-<div class="doc-card dd-lift" class:is-new={isNew} class:is-chosen={chosen}>
+<div class="doc-card dd-lift" use:arrive class:is-chosen={chosen}>
   <button type="button" class="doc-open dd-pressable" data-doc={doc.id} aria-pressed={selection.active ? chosen : undefined} use:hold={() => selection.toggle(doc.id)} onclick={tap}>
     <span class="doc-thumb" aria-hidden="true">
       <Cover {doc} small />

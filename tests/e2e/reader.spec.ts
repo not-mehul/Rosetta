@@ -196,7 +196,7 @@ test('the library: marks for how far along, the filter, details, finishing and r
   await page.getByRole('button', { name: 'More for Garden Diary' }).click();
   await page.click('[data-action="details"]');
   await page.click('#removeDoc');
-  await expect(page.locator('#toast')).toContainText('Removed Garden Diary');
+  await expect(page.locator('#toast')).toContainText('Deleted “Garden Diary”.');
   await page.locator('.toast-action').click();
   await expect(page.locator('.doc-card', { hasText: 'Garden Diary' })).toHaveCount(1);
 });

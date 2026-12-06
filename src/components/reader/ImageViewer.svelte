@@ -1,5 +1,6 @@
 <script lang="ts">
   // A picture full screen: pinch or double-tap to zoom, drag to look around.
+  import { dialogOut } from 'dusk-dawn';
   import { t } from '../../i18n/index.svelte';
   import { ui } from '../../state/ui.svelte';
   import Icon from '../ui/Icon.svelte';
@@ -71,6 +72,7 @@
 <dialog
   bind:this={dialog}
   class="image-viewer"
+  out:dialogOut|global
   aria-label={alt || t('image.title')}
   oncancel={(e) => {
     e.preventDefault();

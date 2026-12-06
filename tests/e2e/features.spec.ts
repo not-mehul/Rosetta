@@ -201,6 +201,23 @@ test('collections, tags and series from a document’s details', async ({ page }
   await expect(page.locator('.doc-card').nth(1)).toContainText('The Salt Road');
 });
 
+test('a half-typed edit closed is discarded, and Undo brings it back as it was', async ({ page }) => {
+  await add(page, ['lantern.epub', 'tide.txt']);
+  await page.getByRole('button', { name: 'More for The Lantern Keeper' }).click();
+  await page.click('[data-action="details"]');
+  await page.click('#editDetails');
+  // Nothing typed: closing says nothing.
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#editDetails')).toBeVisible();
+  await expect(page.locator('#toast')).toHaveCount(0);
+  await page.click('#editDetails');
+  await page.fill('#editSeries', 'Coast');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#toast')).toContainText('Discarded your draft.');
+  await page.locator('#toast').getByRole('button', { name: 'Undo' }).click();
+  await expect(page.locator('#editSeries')).toHaveValue('Coast');
+});
+
 test('all notes gather in one place and search', async ({ page }) => {
   await add(page, ['lantern.epub', 'tide.txt']);
   await page.getByRole('button', { name: /^The Lantern Keeper/ }).click();

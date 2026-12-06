@@ -29,7 +29,7 @@
   import LibraryCards from './LibraryCards.svelte';
   import SelectionBar from './SelectionBar.svelte';
   import { selection } from '../state/selection.svelte';
-  import { hold } from '../lib/hold';
+  import { hold, searchKeys } from 'dusk-dawn';
   import { docMenu } from '../lib/docMenu';
   import { hatch } from '../lib/delight';
 
@@ -147,7 +147,7 @@
         <label class="filter-field">
           <span class="visually-hidden">{t('library.filter')}</span>
           <Icon name="search" />
-          <input class="input" type="search" id="libraryFilter" placeholder={t('library.filterPlaceholder')} enterkeyhint="search" autocomplete="off" bind:value={filter} />
+          <input class="input" type="search" id="libraryFilter" placeholder={t('library.filterPlaceholder')} enterkeyhint="search" autocomplete="off" bind:value={filter} use:searchKeys />
         </label>
         <button type="button" class="btn-icon arrange-button" class:is-set={arranged} id="arrangeLibrary" aria-label={t('arrange.open')} aria-haspopup="dialog" onclick={() => (arranging = true)}><Icon name="sliders-horizontal" /></button>
       </div>

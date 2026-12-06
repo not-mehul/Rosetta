@@ -2,7 +2,7 @@
   // Home: today's date, Rosetta's name with a line under it about the section on screen,
   // Settings at the top right, and the three sections as icon tabs under
   // them (style.md §8.5.1): Library, Notes and Stats.
-  import { eyebrowDate, IconTabs, konami, play, secretTaps } from 'dusk-dawn';
+  import { eyebrowDate, IconTabs, konami, markStuck, play, secretTaps } from 'dusk-dawn';
   import { untrack, type Snippet } from 'svelte';
   import { locale, t, type MessageKey } from '../i18n/index.svelte';
   import { hatch } from '../lib/delight';
@@ -66,7 +66,7 @@
 {#snippet notesIcon()}<Icon name="highlighter" />{/snippet}
 {#snippet statsIcon()}<Icon name="chart-column" />{/snippet}
 
-<div class="container">
+<div class="container dd-screen">
   <header class="site-header">
     <div class="site-title">
       <p class="eyebrow">{eyebrowDate(new Date(), locale())}</p>
@@ -76,7 +76,7 @@
     <button type="button" class="btn-icon" id="openSettings" aria-label={t('settings.title')} onclick={() => ui.openSettings()}><Icon name="settings" /></button>
   </header>
 
-  <nav class="app-tabs" aria-label={t('sections.label')}>
+  <nav class="app-tabs tab-bar-sticky" use:markStuck aria-label={t('sections.label')}>
     <IconTabs {tabs} value={ui.section} label={t('sections.label')} onselect={(id) => ui.go(id)} />
   </nav>
 

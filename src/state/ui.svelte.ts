@@ -1,3 +1,4 @@
+import { navigate } from 'dusk-dawn';
 import { t } from '../i18n/index.svelte';
 import type { IconName } from '../components/ui/icons';
 import type { HighlightColour } from './db';
@@ -99,6 +100,7 @@ class UiState {
   onBack: (() => boolean) | null = null;
 
   private closers: (() => void)[] = [];
+  private drafts = new Map<string, unknown>();
   private toastTimer: ReturnType<typeof setTimeout> | undefined;
   private toastKey = 0;
 
@@ -112,6 +114,24 @@ class UiState {
   /** A toast with Undo. */
   undoable(message: string, undo: () => void): void {
     this.notify(message, 'success', { label: t('action.undo'), run: undo });
+  }
+
+  /**
+   * A half-filled form closed without saving (style.md §8.12): it goes, with
+   * Undo, which keeps the draft for the form to take and reopens it.
+   */
+  discarded(key: string, draft: unknown, reopen: () => void): void {
+    this.undoable(t('draft.discarded'), () => {
+      this.drafts.set(key, draft);
+      reopen();
+    });
+  }
+
+  /** The draft Undo brought back for this form, once. */
+  takeDraft<T>(key: string): T | undefined {
+    const draft = this.drafts.get(key) as T | undefined;
+    this.drafts.delete(key);
+    return draft;
   }
 
   /** Holds the toast on screen while it is touched or hovered. */
@@ -200,14 +220,17 @@ class UiState {
     this.overlay = overlay;
   }
 
+  /** Settings slides in from the right, a screen deeper (style.md §11.2). */
   openSettings(): void {
-    this.overlay = null;
-    this.settingsOpen = true;
-    globalThis.scrollTo?.({ top: 0 });
+    void navigate('forward', () => {
+      this.overlay = null;
+      this.settingsOpen = true;
+      globalThis.scrollTo?.({ top: 0 });
+    });
   }
 
   closeSettings(): void {
-    this.settingsOpen = false;
+    if (this.settingsOpen) void navigate('back', () => (this.settingsOpen = false));
   }
 
   close(): void {

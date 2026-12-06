@@ -1225,16 +1225,6 @@ mark.tts {
   text-wrap: pretty;
 }
 
-/* Something that can be held (src/lib/hold.ts): no text selection or
-   callout while held, and a wash as the hold builds. */
-[data-hold] {
-  -webkit-touch-callout: none;
-  user-select: none;
-}
-[data-hold].is-holding {
-  background: var(--hover-bg);
-}
-
 /* Choosing several books (SelectionBar): each cover gets a ring at its
    top-right corner, filled with a tick once chosen; a chosen book's cover
    takes an amber outline. */

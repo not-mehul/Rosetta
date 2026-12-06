@@ -152,7 +152,7 @@
 
 <svelte:window {onscroll} />
 
-<div class="reader" class:chrome-hidden={!reader.chrome} class:is-paged={paged || flowing} class:is-flowing={flowing} data-format={doc.format}>
+<div class="reader dd-screen" class:chrome-hidden={!reader.chrome} class:is-paged={paged || flowing} class:is-flowing={flowing} data-format={doc.format}>
   <header class="reader-bar" aria-label={t('reader.label')}>
     <button type="button" class="btn-icon" id="closeReader" aria-label={t('reader.back')} onclick={() => reader.leave()}><Icon name="chevron-left" /></button>
     <!-- The chapter is the title, the book its eyebrow; a document without chapters shows its own title. Read aloud starts from Aa → Listen. -->

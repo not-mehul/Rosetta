@@ -8,7 +8,7 @@
   //   Data     back up and restore, sync with automatic backups, clear everything
   //   About    version, privacy and licences
   import { onMount } from 'svelte';
-  import { fitSegments, IconTabs, Select, Switch, TimeField, WavyProgress } from 'dusk-dawn';
+  import { fitSegments, IconTabs, RestorePreview, Select, Switch, TimeField, WavyProgress, type RestoreRow } from 'dusk-dawn';
   import type { Snippet } from 'svelte';
   import { EGGS, eggsFound } from '../lib/delight';
   import { LOCALE_NAMES, LOCALES, locale, t, type MessageKey } from '../i18n/index.svelte';
@@ -19,7 +19,8 @@
   import { isNative } from '../platform/native';
   import { saveFile } from '../platform/output';
   import { applyTheme } from '../platform/theme';
-  import { reveal } from '../lib/reveal';
+  import { reveal } from 'dusk-dawn';
+  import { db } from '../state/db';
   import { remindersAvailable } from '../platform/reminders';
   import { addFolder } from '../state/intake';
   import { library } from '../state/library.svelte';
@@ -27,7 +28,7 @@
   import { AUTO_SCROLL } from '../state/autoscroll.svelte';
   import { DAILY_GOALS, FLOW_SPEED, YEARLY_GOALS, type BackupFrequency, type Settings } from '../state/settings';
   import { settings } from '../state/settings.svelte';
-  import { autoBackup, backupPlace, canPickSyncFolder, currentBackup, makeArchive, restoreArchive, restoreBackup, startSync, stopSync, syncNow, type MergeResult } from '../state/sync';
+  import { autoBackup, backupPlace, canPickSyncFolder, currentBackup, makeArchive, applyRestore, readRestore, startSync, stopSync, syncNow, type MergeResult, type ReadRestore } from '../state/sync';
   import { ui, type SettingsTab } from '../state/ui.svelte';
   import LightControls from './controls/LightControls.svelte';
   import ListenControls from './controls/ListenControls.svelte';
@@ -35,6 +36,7 @@
   import SliderField from './controls/SliderField.svelte';
   import TextControls from './controls/TextControls.svelte';
   import Icon from './ui/Icon.svelte';
+  import Modal from './ui/Modal.svelte';
 
   let { onclose }: { onclose: () => void } = $props();
   const v = $derived(settings.value);
@@ -115,16 +117,42 @@
     ui.notify(t('data.restored', { marks: result.putMarks.length, docs: result.docs.length, added }) + (missing ? ` ${t('data.missing', { count: missing })}` : ''), 'success');
   }
 
+  /** A backup read and shown before anything changes (style.md §8.27). */
+  let restoring = $state<{ read: ReadRestore; rows: RestoreRow[]; made: string } | null>(null);
+
   async function restore() {
     const [file] = await pickFiles('.json,.zip,application/json,application/zip', false);
     if (!file) return;
     busy = true;
     try {
-      const bytes = await fileBytes(file);
-      if (bytes[0] === 0x50 && bytes[1] === 0x4b) {
-        const { added, result } = await restoreArchive(bytes);
-        report(result, added);
-      } else report(await restoreBackup(new TextDecoder().decode(bytes)));
+      const read = readRestore(await fileBytes(file));
+      const marksHere = await db.marks.count();
+      const marksThere = read.backup.docs.reduce((sum, d) => sum + (d.marks?.length ?? 0), 0);
+      const n = (x: number) => x.toLocaleString(locale());
+      restoring = {
+        read,
+        made: t('restore.made', { date: new Date(read.backup.exportedAt).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' }) }),
+        rows: [
+          { label: t('restore.docs'), here: n(library.items.length), backup: n(read.backup.docs.length) },
+          { label: t('restore.marks'), here: n(marksHere), backup: n(marksThere) },
+          { label: t('restore.collections'), here: n(library.collections.length), backup: n(read.backup.collections?.length ?? 0) },
+        ],
+      };
+    } catch (err) {
+      ui.notify(err instanceof Error ? err.message : String(err), 'error');
+    } finally {
+      busy = false;
+    }
+  }
+
+  async function confirmRestore() {
+    const read = restoring?.read;
+    restoring = null;
+    if (!read) return;
+    busy = true;
+    try {
+      const { added, result } = await applyRestore(read);
+      report(result, added);
     } catch (err) {
       ui.notify(err instanceof Error ? err.message : String(err), 'error');
     } finally {
@@ -168,10 +196,10 @@
   }
 
   const FREQUENCIES: { id: BackupFrequency; label: MessageKey }[] = [
-    { id: 'off', label: 'data.freqOff' },
     { id: 'daily', label: 'data.freqDaily' },
     { id: 'weekly', label: 'data.freqWeekly' },
     { id: 'monthly', label: 'data.freqMonthly' },
+    { id: 'off', label: 'data.freqOff' },
   ];
   async function frequency(id: BackupFrequency) {
     await settings.update({ autoBackup: id });
@@ -199,7 +227,7 @@
   }}
 />
 
-<div class="container settings-screen" id="settingsScreen">
+<div class="container settings-screen dd-screen" id="settingsScreen">
   <header class="screen-header">
     <button type="button" class="btn-icon screen-header-back" id="settingsBack" aria-label={t('action.back')} onclick={onclose}><Icon name="chevron-left" /></button>
     <h1 class="screen-header-title">{t('settings.title')}</h1>
@@ -406,6 +434,20 @@
   </div>
   {/key}
 </div>
+
+{#if restoring}
+  <Modal title={t('restore.title')} closeLabel={t('action.close')} onclose={() => (restoring = null)}>
+    <RestorePreview
+      made={restoring.made}
+      rows={restoring.rows}
+      replace={false}
+      busy={busy}
+      labels={{ what: t('restore.what'), here: t('restore.here'), backup: t('restore.backup'), mode: '', merge: t('restore.merge'), replace: '', mergeHint: t('restore.mergeHint'), replaceHint: '', cancel: t('action.cancel') }}
+      onconfirm={() => void confirmRestore()}
+      oncancel={() => (restoring = null)}
+    />
+  </Modal>
+{/if}
 
 <style>
   /* The tabs stay under the header as the screen scrolls. */

@@ -13,6 +13,8 @@ async function add(page: Page, files: string[], button = '#addFirst') {
 
 /** Presses and holds, as a finger would (near the top, clear of any toast). */
 async function hold(page: Page, target: Locator) {
+  // A screen sliding in takes no touches until it lands.
+  await page.waitForFunction(() => !document.documentElement.dataset.vt);
   await target.scrollIntoViewIfNeeded();
   const box = (await target.boundingBox())!;
   await page.mouse.move(box.x + box.width / 2, box.y + Math.min(box.height / 2, 40));
@@ -73,7 +75,7 @@ test('holding a book starts choosing; the chosen ones are finished, collected an
   await tile(page, 'Garden Diary').click();
   await page.click('#selectRemove');
   await expect(page.locator('.doc-card')).toHaveCount(1);
-  await expect(page.locator('#toast')).toContainText('2 documents removed.');
+  await expect(page.locator('#toast')).toContainText('Deleted 2 documents.');
   await page.click('#toast button');
   await expect(page.locator('.doc-card')).toHaveCount(3);
 
@@ -136,7 +138,7 @@ test('in Contents, a held bookmark is renamed or deleted, and a held highlight c
   await hold(page, bookmark);
   await page.click('[data-action=delete]');
   await expect(page.locator('#contents-panel .row')).toHaveCount(0);
-  await expect(page.locator('#toast')).toContainText('Bookmark removed.');
+  await expect(page.locator('#toast')).toContainText('Deleted the bookmark.');
 });
 
 test('in Notes, a held highlight is recoloured, copied or deleted, with Undo', async ({ page, context }) => {
